@@ -35,8 +35,8 @@ def test_id_does_not_contain_the_label_or_the_weakness_name():
         assert word not in case["id"]
 
 
-def test_default_license_is_the_undecided_placeholder():
-    assert DEFAULT_LICENSE == "LicenseRef-Lafke-Corpus-Undecided"
+def test_default_license_is_apache_2_0():
+    assert DEFAULT_LICENSE == "Apache-2.0"
     assert make_case()["license"] == DEFAULT_LICENSE
 
 

@@ -296,3 +296,9 @@ def test_export_manifest_for_the_corpus_itself_lists_the_shards(corpus_dir):
     )
     assert manifest_errors(manifest) == []
     assert sum(f["cases"] for f in manifest["files"]) == manifest["counts"]["cases"]
+
+
+def test_manifests_state_the_license_of_every_case(corpus_dir, tmp_path):
+    for exporter, name in ((export_jsonl, "j"), (export_tree, "t")):
+        manifest = exporter(Layout(corpus_dir), tmp_path / name, source=REVISION)
+        assert manifest["licenses"] == {"Apache-2.0": manifest["counts"]["cases"]}

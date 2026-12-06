@@ -51,4 +51,6 @@ These are known limits of 0.1.0, stated so results are not read for more than th
 
 ## License
 
-The license is undecided; see [LICENSING.md](../LICENSING.md).
+The cases are licensed under Apache-2.0, which allows broad reuse, including by tools and models
+that may later be tuned on them. That is why a public corpus is not a held-out evaluation; see
+[data governance](data-governance.md).

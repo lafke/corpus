@@ -20,7 +20,7 @@ static analysis and vulnerability detection tools. They are not training data.
 | Origin | 336 written by templates, 672 derived by transformations |
 | Human-reviewed | 0 |
 | Splits | `development`, `regression`, `evaluation` (60/20/20 of units); `holdout` only with a private key |
-| License | Not decided; see [LICENSING.md](LICENSING.md) |
+| License | Apache-2.0; see [LICENSE](LICENSE) |
 
 ## Intended use
 
@@ -63,6 +63,18 @@ Every case records its generator, template and version, seed, unit, parent and t
 The manifest records the package, schema and template versions, the source revision, the
 configuration and seed, the sha256 of each file, counts by label and verification state, and the
 licenses present. The same configuration and seed give the same bytes.
+
+## License
+
+The synthetic cases, the generator and the documentation are licensed under the
+[Apache License 2.0](LICENSE). Every case records `"license": "Apache-2.0"`, and the manifest
+counts the licenses present. Third-party material, if any is ever used, keeps its own license and
+is listed in the case's `provenance.sources`; none is used at 0.1.0. The license does not grant
+rights to Lafke trademarks. Private holdout data is managed separately and is not part of any
+public release.
+
+The license does not restrict use. Separately, this project's governance rule is that evaluation
+data is not mixed into training data; see [data governance](docs/data-governance.md).
 
 ## Maintenance
 
