@@ -1,0 +1,70 @@
+# Validation
+
+`corpus validate PATH` checks every case on its own and then the cases against each other. It
+never executes, imports or builds case code: cases are parsed with `ast.parse` and nothing else.
+
+## Independent states
+
+A case records four things that do not imply one another:
+
+| State | Field | Meaning |
+| --- | --- | --- |
+| label basis | `verification.label_basis` | Why the label holds: `construction`, `preserved-by-transformation` or `undetermined`. |
+| syntax | `verification.syntax` | The files parse for the declared language version. |
+| structure | `verification.structure` | The code realizes its label (see below). |
+| review | `review_status`, `verification.human_review` | Whether a person reviewed it. Never set from code. |
+
+Syntax validity does not show that a case has the intended security property. A case that
+passes every automatic check is still `unreviewed`.
+
+## Per-case checks
+
+| Code | Check |
+| --- | --- |
+| `schema` | The record matches `case.schema.json`. A schema error stops the other checks. |
+| `path`, `path-duplicate` | Relative POSIX paths of plain ASCII segments, no `..`, no absolute or drive paths, no reserved names, extension matches the language, no two paths equal ignoring case. |
+| `file-digest`, `content-hash`, `id`, `structure-hash` | Digests, hashes and the id match the files. |
+| `location`, `expected-location`, `entrypoint` | Locations lie inside their files, ranges are not reversed, expected locations and entrypoints exist. |
+| `syntax` | The files parse. |
+| `secret` | No credential-shaped value (cloud keys, tokens, private keys, credential assignments with entropy, real-looking e-mail addresses). Messages never repeat the match. |
+| `hint` | No label-revealing word in paths, comments, description or self-defined identifiers. |
+| `label-basis`, `label-feature`, `pair`, `lineage` | The label basis fits the status and generation method; `features.mitigation` is set exactly for `safe`; a pair id is present exactly for `vulnerable` and `safe`; a parent is present exactly for derived cases. |
+| `review` | `review_status` and the recorded reviewer agree. |
+| `license` | The license equals the configured one. |
+| `unverified` | Syntax and structure states are `passed` (unless validation is run without that requirement). |
+| `structure` | Label realization, below. |
+
+### Label realization
+
+`validators/realization.py` parses the files and runs a name-level dependence analysis. For
+`vulnerable` and `unknown` cases the source must reach the dangerous sink arguments; for `safe`
+cases it must not, or the recorded mitigation evidence must be present (parameter binding, an
+allow-list lookup, an argument list without a shell, a guard, an escaping call). An `unknown`
+case must have no source location and a value of unresolved origin. The check is independent of
+the generator code that wrote the case.
+
+## Corpus checks
+
+| Code | Check |
+| --- | --- |
+| `duplicate-id`, `duplicate-content`, `duplicate-structure` | A repeated id, repeated files, or the same normalized-AST hash as an earlier case. |
+| `label-conflict` | Two cases share a structure hash but not a label. |
+| `pair` | Base cases of a pair have different labels and the same weakness and framework, and a pair has at most two base cases. |
+| `lineage` | The parent exists, is a base case, and shares label, pair, split, group, weakness and framework. |
+| `replay` | Replaying the recorded transformations on the parent gives exactly the derived files, locations and entrypoints. |
+| `split` | One group is in one split, one unit in one group, one pair in one group. |
+| `holdout` | A public validation finds no holdout case. |
+
+The check reads the cases twice and keeps small records, not cases: a parent stays in memory only
+until its last derived case has been replayed.
+
+## Directory checks
+
+Validating a corpus directory also reports: an incomplete run, a missing or damaged shard (the
+checkpoint's sha256 and size must match), a leftover temporary file, and a symbolic link or special
+file. A JSONL export is checked against its manifest hashes.
+
+## Output
+
+Text by default; `--json` prints a report with counts per code and at most 200 problems, and the
+exit code is 1 when anything is wrong.
