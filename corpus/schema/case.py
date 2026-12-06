@@ -19,8 +19,8 @@ from corpus.hashing import content_hash, sha256_hex, structure_hash
 
 SCHEMA_VERSION = 1
 
-#: Placeholder until the maintainers decide the license; see LICENSING.md.
-DEFAULT_LICENSE = "LicenseRef-Lafke-Corpus-Undecided"
+#: The license of the generator and of the synthetic cases it writes; see LICENSE.
+DEFAULT_LICENSE = "Apache-2.0"
 
 EXPECTED_STATUSES = ("vulnerable", "safe", "unknown")
 SPLITS = ("development", "regression", "evaluation", "holdout")

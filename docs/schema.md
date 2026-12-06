@@ -25,7 +25,7 @@ Manifests are described by `manifest.schema.json`.
 | `split_group`, `split` | The group that is never divided across splits, and its split. |
 | `transformations` | Ordered `rule`, `version`, `params` entries that replay the derivation. |
 | `provenance` | `origin`, `generator`, `template`, `unit`, and `sources` (name and license of any outside source). |
-| `license` | An SPDX id or `LicenseRef-...`; see [LICENSING.md](../LICENSING.md). |
+| `license` | An SPDX id; `Apache-2.0` for every generated case. See [LICENSE](../LICENSE). |
 | `verification` | `label_basis` (`method`, `detail`), `syntax`, `structure`, `human_review`. |
 | `review_status` | `unreviewed`, `human-reviewed` or `human-rejected`. |
 | `content_hash` | sha256 over the sorted path and content pairs. |

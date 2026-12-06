@@ -98,7 +98,10 @@ installed. Say so in your report when you could not run them.
   vulnerability details. Everything here is public.
 - Never execute, import, build or install the code of a case. Parse it only.
 - Do not claim compatibility with a tool or benchmark runner that has not been run on the data.
-- Do not decide the license. It is a maintainer decision; see [LICENSING.md](LICENSING.md).
+- The license is Apache-2.0 (`LICENSE`, `DEFAULT_LICENSE` in `corpus/schema/case.py`). Do not
+  change it, and do not add restrictions to it, such as limits on AI training or other use.
+- Third-party material keeps its original license and must be listed in `provenance.sources`.
+  The Apache-2.0 license does not grant Lafke trademarks.
 
 ## Data quality
 

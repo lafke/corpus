@@ -7,8 +7,8 @@ static analysis (SAST) and vulnerability detection tools. It is a Python command
 It is not tied to one tool. The Lafke engine is one consumer; any SAST tool can read the exports.
 Scoring a tool and analyzing code are done elsewhere: see [Scope](#scope).
 
-Status: version 0.1.0. Python is the only language so far. The license is not decided; see
-[LICENSING.md](LICENSING.md).
+Status: version 0.1.0. Python is the only language so far. Licensed under Apache-2.0; see
+[License](#license).
 
 ## What a case is
 
@@ -100,3 +100,21 @@ executes, imports or builds the code of a case: cases are only parsed.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md). Report security issues as
 described in [SECURITY.md](SECURITY.md).
+
+## License
+
+Lafke corpus is licensed under the [Apache License 2.0](LICENSE) (SPDX `Apache-2.0`). The license
+covers the generator, the validators, the CLI, the documentation and the synthetic test cases this
+project writes and publishes. Each case records `"license": "Apache-2.0"`, and manifests list the
+licenses present.
+
+- Third-party material keeps its original license. The templates here contain none. A source that
+  is ever used must be listed in the `provenance.sources` of the cases it touches, with its own
+  license.
+- Apache-2.0 does not grant any right to Lafke trademarks (section 6 of the license). The Lafke
+  name and logo are not licensed for use beyond describing the origin of the work.
+- Private holdout data and its key are managed separately. They are not part of this repository
+  or of any public export.
+- The license adds no restriction on use, and none is intended. Keeping evaluation data out of
+  training data is a data-governance rule of this project, described in
+  [docs/data-governance.md](docs/data-governance.md), not a term of the license.

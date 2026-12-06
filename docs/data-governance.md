@@ -28,8 +28,8 @@ only with `--include-holdout`.
 ## Evaluation data and training data
 
 Evaluation data and training data must never mix. This repository holds no training data and
-provides no training pipeline. The license question of training use is open; see
-[LICENSING.md](../LICENSING.md).
+provides no training pipeline. This is a governance rule of the project, not a license term: the
+[Apache-2.0 license](../LICENSE) places no restriction on use, and none is added to it.
 
 ## Labels and review
 
@@ -42,8 +42,11 @@ provides no training pipeline. The license question of training use is open; see
 
 Each case records its generator, template and version, unit, seed, parent and transformations.
 Cases are written from templates in this repository; no outside code, advisory text or private
-Lafke material is copied. A source with its own license must be listed in `provenance.sources`.
-The license of the cases is not decided; the placeholder is validated, not assumed.
+Lafke material is copied. The cases, the generator and the documentation are licensed under
+[Apache-2.0](../LICENSE), and validation rejects a case whose `license` differs from the
+configured one. Third-party material keeps its original license and must be listed, with that
+license, in `provenance.sources`. Apache-2.0 does not grant rights to Lafke trademarks. Private
+holdout data and its key are managed separately and are never part of a public release.
 
 ## Secrets and personal data
 
