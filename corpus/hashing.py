@@ -35,12 +35,50 @@ def content_hash(files: Iterable[Mapping[str, Any]]) -> str:
     return sha256_hex(canonical_json(pairs))
 
 
+FUNCTIONS = ast.FunctionDef | ast.AsyncFunctionDef
+
+
+def _scope_names(node: ast.AST) -> set[str]:
+    """Names bound directly in the scope of ``node``: nested function bodies are not entered."""
+    bound: set[str] = set()
+    declared: set[str] = set()
+    if isinstance(node, FUNCTIONS):
+        args = node.args
+        bound |= {a.arg for a in [*args.posonlyargs, *args.args, *args.kwonlyargs]}
+        bound |= {a.arg for a in (args.vararg, args.kwarg) if a is not None}
+    stack = list(ast.iter_child_nodes(node)) if not isinstance(node, FUNCTIONS) else list(node.body)
+    while stack:
+        current = stack.pop()
+        if isinstance(current, ast.Name) and isinstance(current.ctx, ast.Store | ast.Del):
+            bound.add(current.id)
+        elif isinstance(current, ast.Global | ast.Nonlocal):
+            declared.update(current.names)
+        elif isinstance(current, ast.ExceptHandler) and current.name:
+            bound.add(current.name)
+        if isinstance(current, FUNCTIONS | ast.ClassDef):
+            bound.add(current.name)
+        if isinstance(current, FUNCTIONS | ast.Lambda):
+            continue
+        stack.extend(ast.iter_child_nodes(current))
+    return bound - declared
+
+
 class _Normalizer(ast.NodeTransformer):
+    """Rename self-defined names to numbers, numbering locals separately in every function.
+
+    Scoping matters: two functions that both use a local called ``found`` must hash the same
+    whether or not one of them is renamed.
+    """
+
     def __init__(self, defined: set[str]) -> None:
         self.defined = defined
         self.mapping: dict[str, str] = {}
+        self.scopes: list[tuple[set[str], dict[str, str]]] = []
 
     def rename(self, name: str) -> str:
+        for bound, mapping in reversed(self.scopes):
+            if name in bound:
+                return mapping.setdefault(name, f"l{len(self.scopes)}_{len(mapping)}")
         if name not in self.defined:
             return name
         return self.mapping.setdefault(name, f"n{len(self.mapping)}")
@@ -56,7 +94,9 @@ class _Normalizer(ast.NodeTransformer):
 
     def visit_FunctionDef(self, node: ast.FunctionDef) -> ast.AST:
         node.name = self.rename(node.name)
+        self.scopes.append((_scope_names(node), {}))
         self.generic_visit(node)
+        self.scopes.pop()
         return node
 
     visit_AsyncFunctionDef = visit_FunctionDef  # type: ignore[assignment]
