@@ -96,7 +96,7 @@ class _Normalizer(ast.NodeTransformer):
         return node
 
 
-def _defined_names(trees: Sequence[ast.AST], local_modules: set[str]) -> set[str]:
+def defined_names(trees: Sequence[ast.AST], local_modules: set[str]) -> set[str]:
     defined: set[str] = set(local_modules)
     for tree in trees:
         for node in ast.walk(tree):
@@ -121,8 +121,12 @@ def structure_hash(files: Sequence[Mapping[str, Any]], entry_files: Sequence[str
     ordered = [p for p in entry_files if p in by_path]
     ordered += sorted(p for p in by_path if p not in ordered)
     local_modules = {p.rsplit("/", 1)[-1].removesuffix(".py") for p in by_path}
-    trees = [ast.parse(by_path[p]) for p in ordered]
-    normalizer = _Normalizer(_defined_names(trees, local_modules))
+    try:
+        trees = [ast.parse(by_path[p]) for p in ordered]
+    except (SyntaxError, ValueError):
+        # Unparseable code has no structure; the syntax validator rejects it separately.
+        return sha256_hex("unparseable\0" + content_hash(files))
+    normalizer = _Normalizer(defined_names(trees, local_modules))
     dumps = []
     for tree in trees:
         clone = copy.deepcopy(tree)
