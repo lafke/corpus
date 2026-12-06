@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -12,6 +13,7 @@ from corpus.generators.rng import DetRandom
 from corpus.generators.spec import Spec
 from corpus.generators.splits import SplitPolicy
 from corpus.generators.templates import CATEGORIES, TEMPLATE_VERSION
+from corpus.generators.transforms.chain import derive
 from corpus.schema.case import DEFAULT_LICENSE, SCHEMA_VERSION, finalize_case
 
 GENERATOR = "lafke-corpus"
@@ -106,3 +108,69 @@ def base_drafts(spec: Spec, settings: Settings, split: str) -> list[tuple[str, d
 
 def finalize(draft_case: dict[str, Any]) -> dict[str, Any]:
     return finalize_case(draft_case)
+
+
+def _program_of(case: dict[str, Any]) -> Program:
+    return Program(
+        files={f["path"]: f["content"] for f in case["files"]},
+        locations=copy.deepcopy(case["locations"]),
+        entrypoints=copy.deepcopy(case["entrypoints"]),
+        features=copy.deepcopy(case["features"]),
+    )
+
+
+def derived_draft(
+    parent: dict[str, Any], program: Program, transformations: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """A draft of the case obtained from ``parent`` by ``transformations``."""
+    child = copy.deepcopy(parent)
+    child["files"] = [{"path": path, "content": text} for path, text in program.files.items()]
+    child["locations"] = program.locations
+    child["entrypoints"] = program.entrypoints
+    child["generation_method"] = "transformation"
+    child["parent_id"] = parent["id"]
+    child["transformations"] = transformations
+    method = "undetermined" if parent["expected"]["status"] == "unknown" else None
+    rules = ", ".join(step["rule"] for step in transformations)
+    child["verification"] = {
+        "label_basis": {
+            "method": method or "preserved-by-transformation",
+            "detail": f"{rules} keep the meaning of the parent case",
+        },
+        "syntax": "not_run",
+        "structure": "not_run",
+        "human_review": None,
+    }
+    return child
+
+
+def unit_cases(spec: Spec, settings: Settings, split: str) -> list[dict[str, Any]]:
+    """Every case of one unit, finalized, parents before their derived cases.
+
+    Derived cases that repeat the content or the structure of an earlier case of the unit are
+    left out; duplicates across units are the business of the corpus-level check.
+    """
+    cases: list[dict[str, Any]] = []
+    seen_content: set[str] = set()
+    seen_structure: set[str] = set()
+    for role, base in base_drafts(spec, settings, split):
+        parent = finalize(base)
+        cases.append(parent)
+        seen_content.add(parent["content_hash"])
+        seen_structure.add(parent["structure_hash"])
+        program = _program_of(parent)
+        made, attempt = 0, 0
+        while made < settings.derive and attempt < settings.derive * 4:
+            rng = DetRandom(settings.seed, spec.key, role, "derive", str(attempt))
+            attempt += 1
+            result = derive(program, rng)
+            if result is None:
+                continue
+            child = finalize(derived_draft(parent, *result))
+            if child["content_hash"] in seen_content or child["structure_hash"] in seen_structure:
+                continue
+            seen_content.add(child["content_hash"])
+            seen_structure.add(child["structure_hash"])
+            cases.append(child)
+            made += 1
+    return cases
