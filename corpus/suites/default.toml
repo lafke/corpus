@@ -1,0 +1,15 @@
+name = "default"
+description = "Eight weaknesses, four frameworks, a contrast pair per unit and two derived cases per case."
+
+language = "python"
+seed = 0
+limit = 160
+derive = 2
+unknown_every = 6
+group_by = "unit"
+shard_units = 20
+
+[ratios]
+development = 0.6
+regression = 0.2
+evaluation = 0.2
