@@ -110,3 +110,18 @@ def test_finalize_does_not_mutate_its_input():
     snapshot = copy.deepcopy(draft)
     finalize_case(draft)
     assert draft == snapshot
+
+
+def test_an_unknown_top_level_field_is_rejected_so_readers_notice_a_new_version():
+    case = finalize_case(draft_case())
+    case["verdict_from_tool"] = "vulnerable"
+    assert any("verdict_from_tool" in error for error in schema_errors(case))
+
+
+def test_the_committed_samples_satisfy_schema_version_one():
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parent.parent / "samples" / "cases.jsonl"
+    cases = [json.loads(line) for line in path.read_text().splitlines()]
+    assert cases and all(schema_errors(case) == [] for case in cases)
+    assert {case["schema_version"] for case in cases} == {1}
