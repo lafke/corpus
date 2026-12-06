@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -60,6 +61,16 @@ class Program:
     locations: list[dict[str, Any]]
     entrypoints: list[dict[str, Any]]
     features: dict[str, Any] = field(default_factory=dict)
+
+    @classmethod
+    def from_case(cls, case: dict[str, Any]) -> Program:
+        """The program of a case record, as a copy."""
+        return cls(
+            files={f["path"]: f["content"] for f in case["files"]},
+            locations=copy.deepcopy(case["locations"]),
+            entrypoints=copy.deepcopy(case["entrypoints"]),
+            features=copy.deepcopy(case["features"]),
+        )
 
 
 def describe(spec: Spec, role: str, subject: str) -> str:
