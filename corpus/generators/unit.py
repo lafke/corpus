@@ -1,0 +1,108 @@
+"""One unit of generation: a contrast pair, an optional undetermined case, and derived cases."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+from corpus import __version__
+from corpus.generators.assemble import Program, build_program, describe
+from corpus.generators.names import Names, pick_names
+from corpus.generators.rng import DetRandom
+from corpus.generators.spec import Spec
+from corpus.generators.splits import SplitPolicy
+from corpus.generators.templates import CATEGORIES, TEMPLATE_VERSION
+from corpus.schema.case import DEFAULT_LICENSE, SCHEMA_VERSION, finalize_case
+
+GENERATOR = "lafke-corpus"
+LANGUAGE = "python"
+LANGUAGE_VERSION = "3.10"
+DETAILS = {
+    "vulnerable": "built from a template that writes the weakness",
+    "safe": "built from the same template with the weakness removed or never reached",
+    "unknown": "the origin of the value is not part of the case",
+}
+LABEL_BY_ROLE = {"vulnerable": "construction", "safe": "construction", "unknown": "undetermined"}
+
+
+@dataclass(frozen=True)
+class Settings:
+    """Everything outside the specification that shapes a unit. Picklable and printable."""
+
+    seed: int
+    derive: int = 2
+    license: str = DEFAULT_LICENSE
+    split_policy: SplitPolicy = field(default_factory=SplitPolicy)
+    #: Roughly one unit in this many also emits a case whose label is undetermined.
+    unknown_every: int = 6
+
+
+def unit_names(spec: Spec, seed: int) -> Names:
+    return pick_names(DetRandom(seed, spec.key, "names"))
+
+
+def draft(
+    spec: Spec,
+    role: str,
+    program: Program,
+    settings: Settings,
+    split: str,
+    group: str,
+) -> dict[str, Any]:
+    category = CATEGORIES[spec.cwe]
+    status = {"vulnerable": "vulnerable", "safe": "safe", "unknown": "unknown"}[role]
+    files = [{"path": path, "content": text} for path, text in program.files.items()]
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "language": LANGUAGE,
+        "language_version": LANGUAGE_VERSION,
+        "framework": spec.framework,
+        "cwe": spec.cwe,
+        "category": category.name,
+        "expected": {"status": status, "locations": ["sink"]},
+        "description": describe(spec, role, category.subject),
+        "files": files,
+        "entrypoints": program.entrypoints,
+        "locations": program.locations,
+        "generation_method": "template",
+        "generator_version": __version__,
+        "seed": settings.seed,
+        "parent_id": None,
+        "pair_id": None if role == "unknown" else spec.pair_id,
+        "split_group": group,
+        "transformations": [],
+        "provenance": {
+            "origin": "synthetic-template",
+            "generator": GENERATOR,
+            "template": f"{category.name}/v{TEMPLATE_VERSION}",
+            "unit": spec.unit_id,
+            "sources": [],
+        },
+        "license": settings.license,
+        "verification": {
+            "label_basis": {"method": LABEL_BY_ROLE[role], "detail": DETAILS[role]},
+            "syntax": "not_run",
+            "structure": "not_run",
+            "human_review": None,
+        },
+        "review_status": "unreviewed",
+        "split": split,
+        "features": program.features,
+    }
+
+
+def base_drafts(spec: Spec, settings: Settings, split: str) -> list[tuple[str, dict[str, Any]]]:
+    """Drafts of the contrast pair, and sometimes an undetermined case, as ``(role, draft)``."""
+    names = unit_names(spec, settings.seed)
+    group = settings.split_policy.group_of(spec)
+    roles = ["vulnerable", "safe"]
+    if DetRandom(settings.seed, spec.key, "unknown").randrange(settings.unknown_every) == 0:
+        roles.append("unknown")
+    return [
+        (role, draft(spec, role, build_program(spec, role, names), settings, split, group))
+        for role in roles
+    ]
+
+
+def finalize(draft_case: dict[str, Any]) -> dict[str, Any]:
+    return finalize_case(draft_case)
