@@ -29,18 +29,24 @@ redefine them here. This file applies them: see [Rules](#rules).
 ## Layout
 
 - `corpus/`: the Python package.
-  - `schema/`: JSON Schemas and helpers for case records and manifests.
-  - `generators/`: seeded random streams, the case space, and `templates/` (one module per
-    weakness), `languages/` (language descriptors) and `transforms/` (metamorphic rules).
-  - `validators/`: per-case and whole-corpus checks.
-  - `pipelines/`: batch generation, checkpoints, resume, splits, statistics.
-  - `exporters/`: JSONL export and manifests. `adapters/`: layouts for other tools.
+  - `schema/`: JSON Schemas (`case.schema.json`, `manifest.schema.json`) and helpers.
+  - `generators/`: seeded random streams (`rng.py`), the case space (`space.py`, `spec.py`),
+    split assignment (`splits.py`), one unit of generation (`unit.py`), `templates/` (one module
+    per weakness), and `transforms/` (`base.py` framework, `rules.py`, `chain.py`).
+    `frameworks.py` holds the Flask, Django, FastAPI and command line scaffolds.
+  - `validators/`: per-case checks (`record.py`, `paths.py`, `syntax.py`, `secrets.py`,
+    `hints.py`, `realization.py`) and the whole-corpus check (`corpus.py`).
+  - `pipelines/`: configuration (`config.py`), generation with shards, checkpoints and resume
+    (`generate.py`, `layout.py`, `dedupe.py`, `files.py`), progress, statistics, and reading a
+    corpus or export back (`source.py`).
+  - `exporters/`: JSONL export and manifests. `adapters/`: layouts for other tools (`tree.py`).
   - `suites/`: suite definitions (TOML).
   - `cli.py`: the `corpus` command.
 - `tests/`: unit, integration and property-based tests.
-- `samples/`: a few generated cases, committed for documentation and regression. Nothing else
-  generated is committed.
-- `scripts/`: smoke tests and helpers. `docs/`: design and data documentation.
+- `samples/`: a few generated cases and the suite that makes them, committed for documentation
+  and regression. Nothing else generated is committed.
+- `scripts/`: `smoke.sh`, `update-samples.sh` and `observe_lafke.py`. `docs/`: design and data
+  documentation.
 - `data/`: generated corpora. Ignored by Git.
 
 ## Commands
@@ -53,6 +59,7 @@ uv run ruff format --check
 uv run ruff check
 uv run pytest
 bash scripts/smoke.sh   # when generation, export or the CLI changed
+bash scripts/update-samples.sh   # when an intended generator change moves samples/cases.jsonl
 ```
 
 Tests marked `integration` use the real `lafke` CLI and engine and are skipped when they are not
@@ -90,6 +97,7 @@ installed. Say so in your report when you could not run them.
 - Never copy private Lafke repository code, rules, internal documents or undisclosed
   vulnerability details. Everything here is public.
 - Never execute, import, build or install the code of a case. Parse it only.
+- Do not claim compatibility with a tool or benchmark runner that has not been run on the data.
 - Do not decide the license. It is a maintainer decision; see [LICENSING.md](LICENSING.md).
 
 ## Data quality
