@@ -436,3 +436,11 @@ def test_property_derived_cases_stay_valid_and_replayable(index, seed):
         child, steps = derived
         assert structure_issues(case_of(spec, role, child)) == []
         assert replay(program, steps).files == child.files
+
+
+def test_replay_reports_malformed_parameters_as_not_applicable():
+    program = program_of(SQL, "vulnerable")
+    for step in ("introduce-temporary", "rename-locals", "hoist-constant", "fstring-rewrite"):
+        for params in ({}, {"file": 3}, {"index": "x"}, {"renames": [None]}):
+            with pytest.raises(NotApplicable):
+                replay(program, [{"rule": step, "version": 1, "params": params}])

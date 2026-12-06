@@ -26,7 +26,10 @@ def replay(parent: Program, transformations: list[dict[str, Any]]) -> Program:
             raise NotApplicable(f"unknown rule {step['rule']}")
         if rule.version != step["version"]:
             raise NotApplicable(f"{rule.name} is at version {rule.version}, not {step['version']}")
-        program = rule.apply(program, step["params"])
+        try:
+            program = rule.apply(program, step["params"])
+        except (KeyError, TypeError, IndexError, ValueError, AttributeError) as error:
+            raise NotApplicable(f"{rule.name}: malformed parameters ({error!r})") from error
     return program
 
 
