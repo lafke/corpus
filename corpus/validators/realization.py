@@ -248,7 +248,7 @@ def _guard_present(model: _Model, sink: ast.AST, path: str, token: str) -> bool:
     return False
 
 
-def _find_sinks(tree: ast.Module, callee: str, loc: dict[str, Any]) -> list[ast.AST]:
+def find_sink_nodes(tree: ast.Module, callee: str, loc: dict[str, Any]) -> list[ast.AST]:
     lines = range(loc["start_line"], loc["end_line"] + 1)
     found = []
     for node in ast.walk(tree):
@@ -259,6 +259,22 @@ def _find_sinks(tree: ast.Module, callee: str, loc: dict[str, Any]) -> list[ast.
         if is_return or is_call:
             found.append(node)
     return found
+
+
+def find_source_node(
+    tree: ast.Module, features: dict[str, Any], loc: dict[str, Any]
+) -> ast.AST | None:
+    """The function definition or assignment that is the source of a case."""
+    for node in ast.walk(tree):
+        if getattr(node, "lineno", None) != loc["start_line"]:
+            continue
+        if features["source_kind"] == "param" and isinstance(
+            node, ast.FunctionDef | ast.AsyncFunctionDef
+        ):
+            return node
+        if features["source_kind"] == "call" and isinstance(node, ast.Assign):
+            return node
+    return None
 
 
 def _sink_expressions(sink: ast.AST, args: list[int | str]) -> list[ast.AST]:
@@ -277,6 +293,21 @@ def _sink_expressions(sink: ast.AST, args: list[int | str]) -> list[ast.AST]:
         else:
             expressions += [k.value for k in sink.keywords if k.arg == arg]
     return expressions
+
+
+def _module_constant(tree: ast.Module | None, name: str) -> ast.expr | None:
+    """The value assigned once to ``name`` at module level, if that is the only binding."""
+    if tree is None:
+        return None
+    values = [
+        node.value
+        for node in tree.body
+        if isinstance(node, ast.Assign)
+        and len(node.targets) == 1
+        and isinstance(node.targets[0], ast.Name)
+        and node.targets[0].id == name
+    ]
+    return values[0] if len(values) == 1 else None
 
 
 def _evidence_present(
@@ -308,6 +339,8 @@ def _evidence_present(
         if not isinstance(sink, ast.Call) or len(sink.args) < 2:
             return False
         first = sink.args[0]
+        if isinstance(first, ast.Name):
+            first = _module_constant(trees.get(sink_path), first.id)
         return (
             isinstance(first, ast.Constant) and isinstance(first.value, str) and "?" in first.value
         )
@@ -341,7 +374,7 @@ def structure_issues(case: dict[str, Any]) -> list[Issue]:
     sink_loc = _location(case, "sink")
     if sink_loc is None or sink_loc["file"] not in trees:
         return _issue("no sink location in the case")
-    sinks = _find_sinks(trees[sink_loc["file"]], features["sink_callee"], sink_loc)
+    sinks = find_sink_nodes(trees[sink_loc["file"]], features["sink_callee"], sink_loc)
     if not sinks:
         return _issue(f"no {features['sink_callee']!r} at the sink location")
     sink = sinks[0]
