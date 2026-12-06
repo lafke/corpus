@@ -1,0 +1,15 @@
+name = "samples"
+description = "The configuration that produced samples/cases.jsonl."
+
+language = "python"
+seed = 0
+limit = 4
+derive = 1
+unknown_every = 2
+group_by = "unit"
+shard_units = 4
+
+[ratios]
+development = 0.6
+regression = 0.2
+evaluation = 0.2
