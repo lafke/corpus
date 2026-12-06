@@ -1,0 +1,45 @@
+[project]
+name = "lafke-corpus"
+version = "0.1.0.dev0"
+description = "Reproducible security test cases for static analysis and vulnerability detection."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "jsonschema>=4.26.0",
+]
+
+[project.scripts]
+corpus = "corpus.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.11.0,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "corpus"
+module-root = ""
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.150.0",
+    "pytest>=9.0.0",
+    "ruff>=0.15.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config"]
+markers = [
+    "integration: runs a real external tool (the lafke CLI and engine); skipped when unavailable",
+]
+
+[tool.ruff]
+line-length = 100
+# Generated and sample code is corpus content, not code of this repository.
+extend-exclude = ["samples"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]

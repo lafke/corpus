@@ -1,0 +1,3 @@
+# Case contents are hashed: keep line endings identical on every platform.
+* text=auto eol=lf
+*.jsonl -diff

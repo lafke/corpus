@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+htmlcov/
+
+# Generated corpora live outside Git (see docs/data-governance.md). Only the small samples under
+# samples/ are committed.
+/data/
+/holdout/
+*.holdout.*
+*.key
+
+# Local tooling and secrets
+.env
+.DS_Store
