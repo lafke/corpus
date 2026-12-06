@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lafke.dev/schemas/corpus-manifest-1.json",
+  "title": "Lafke corpus manifest, version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "manifest_version",
+    "kind",
+    "format",
+    "corpus_version",
+    "schema_version",
+    "generator_version",
+    "template_version",
+    "source_revision",
+    "config",
+    "config_hash",
+    "seed",
+    "holdout",
+    "splits",
+    "counts",
+    "licenses",
+    "files",
+    "notes"
+  ],
+  "properties": {
+    "manifest_version": { "const": 1 },
+    "kind": { "enum": ["corpus", "export"] },
+    "format": { "enum": ["shards", "jsonl", "tree"] },
+    "corpus_version": { "type": "string", "minLength": 1 },
+    "schema_version": { "type": "integer", "minimum": 1 },
+    "generator_version": { "type": "string", "minLength": 1 },
+    "template_version": { "type": "integer", "minimum": 1 },
+    "source_revision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["git", "dirty"],
+      "properties": {
+        "git": { "type": ["string", "null"], "pattern": "^[0-9a-f]{40}$" },
+        "dirty": { "type": ["boolean", "null"] }
+      }
+    },
+    "config": { "type": "object" },
+    "config_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "seed": { "type": "integer" },
+    "holdout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key_id", "included"],
+      "properties": {
+        "key_id": { "type": ["string", "null"] },
+        "included": { "type": "boolean" }
+      }
+    },
+    "splits": {
+      "type": "object",
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cases",
+        "files",
+        "by_status",
+        "by_label_basis",
+        "by_syntax",
+        "by_structure",
+        "by_review_status",
+        "human_reviewed"
+      ],
+      "properties": {
+        "cases": { "type": "integer", "minimum": 0 },
+        "files": { "type": "integer", "minimum": 0 },
+        "by_status": { "$ref": "#/$defs/counter" },
+        "by_label_basis": { "$ref": "#/$defs/counter" },
+        "by_syntax": { "$ref": "#/$defs/counter" },
+        "by_structure": { "$ref": "#/$defs/counter" },
+        "by_review_status": { "$ref": "#/$defs/counter" },
+        "human_reviewed": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "licenses": { "$ref": "#/$defs/counter" },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "sha256", "bytes"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "bytes": { "type": "integer", "minimum": 0 },
+          "cases": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "notes": { "type": "array", "items": { "type": "string" } }
+  },
+  "$defs": {
+    "counter": {
+      "type": "object",
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    }
+  }
+}
