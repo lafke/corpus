@@ -110,15 +110,6 @@ def finalize(draft_case: dict[str, Any]) -> dict[str, Any]:
     return finalize_case(draft_case)
 
 
-def _program_of(case: dict[str, Any]) -> Program:
-    return Program(
-        files={f["path"]: f["content"] for f in case["files"]},
-        locations=copy.deepcopy(case["locations"]),
-        entrypoints=copy.deepcopy(case["entrypoints"]),
-        features=copy.deepcopy(case["features"]),
-    )
-
-
 def derived_draft(
     parent: dict[str, Any], program: Program, transformations: list[dict[str, Any]]
 ) -> dict[str, Any]:
@@ -158,7 +149,7 @@ def unit_cases(spec: Spec, settings: Settings, split: str) -> list[dict[str, Any
         cases.append(parent)
         seen_content.add(parent["content_hash"])
         seen_structure.add(parent["structure_hash"])
-        program = _program_of(parent)
+        program = Program.from_case(parent)
         made, attempt = 0, 0
         while made < settings.derive and attempt < settings.derive * 4:
             rng = DetRandom(settings.seed, spec.key, role, "derive", str(attempt))

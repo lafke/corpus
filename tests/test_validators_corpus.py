@@ -1,0 +1,185 @@
+import copy
+
+from corpus.generators.space import CaseSpace
+from corpus.generators.unit import Settings, unit_cases
+from corpus.schema.case import finalize_case
+from corpus.validators.corpus import validate_corpus
+
+SEED = 3
+
+
+def verified(case):
+    case = copy.deepcopy(case)
+    case["verification"]["syntax"] = "passed"
+    case["verification"]["structure"] = "passed"
+    return finalize_case(case)
+
+
+def corpus(units=6, split="development", **settings):
+    space = CaseSpace()
+    cases = []
+    for k in range(units):
+        spec = space.spec_at(k * (space.size // units), SEED)
+        cases += [
+            verified(c)
+            for c in unit_cases(spec, Settings(seed=SEED, unknown_every=1, **settings), split)
+        ]
+    return cases
+
+
+def run(cases, **options):
+    return validate_corpus(lambda: iter(cases), **options)
+
+
+def codes(report):
+    return set(report.by_code)
+
+
+def test_a_generated_corpus_is_valid():
+    report = run(corpus())
+    assert report.ok, report.problems[:3]
+    assert report.total > 30 and report.valid == report.total
+
+
+def test_validation_streams_the_cases_twice_without_keeping_them():
+    cases = corpus(3)
+    opened = []
+
+    def reader():
+        opened.append(1)
+        return iter(cases)
+
+    assert validate_corpus(reader).ok
+    assert len(opened) == 2
+
+
+def test_a_repeated_case_is_a_duplicate_id_and_content():
+    cases = corpus(2)
+    report = run([*cases, copy.deepcopy(cases[0])])
+    assert "duplicate-id" in codes(report)
+    assert report.rejected == 1
+
+
+def test_the_same_files_under_another_id_are_a_duplicate_of_the_content():
+    cases = corpus(2)
+    twin = copy.deepcopy(cases[0])
+    twin["cwe"] = "CWE-78" if twin["cwe"] != "CWE-78" else "CWE-89"
+    report = run([*cases, finalize_case(twin)])
+    assert "duplicate-content" in codes(report)
+
+
+def test_a_renamed_copy_is_a_structural_duplicate():
+    cases = corpus(2)
+    first = next(c for c in cases if c["generation_method"] == "template")
+    copy_ = copy.deepcopy(first)
+    for file in copy_["files"]:
+        file["content"] = file["content"].replace("# ", "# ") + "\n# note\n"
+    copy_["locations"] = first["locations"]
+    report = run([*cases, finalize_case(copy_)])
+    assert "duplicate-structure" in codes(report)
+    assert "duplicate-content" not in codes(report)
+
+
+def test_two_labels_with_one_structure_are_a_conflict():
+    cases = corpus(2)
+    first = next(c for c in cases if c["expected"]["status"] == "vulnerable")
+    other = copy.deepcopy(first)
+    other["expected"]["status"] = "safe"
+    other["verification"]["label_basis"]["method"] = "construction"
+    other["features"]["mitigation"] = "escaped"
+    other["files"][0]["content"] += "# change\n"
+    report = run([*cases, finalize_case(other)])
+    assert "label-conflict" in codes(report)
+
+
+def test_a_pair_cannot_have_two_cases_with_the_same_label():
+    cases = corpus(2)
+    vulnerable = next(
+        c
+        for c in cases
+        if c["expected"]["status"] == "vulnerable" and c["generation_method"] == "template"
+    )
+    twin = copy.deepcopy(vulnerable)
+    twin["files"][0]["content"] += "# x\n"
+    report = run([*cases, finalize_case(twin)])
+    assert "pair" in codes(report)
+
+
+def test_a_derived_case_needs_its_parent_in_the_corpus():
+    cases = corpus(2)
+    derived = next(c for c in cases if c["generation_method"] == "transformation")
+    without_parent = [c for c in cases if c["id"] != derived["parent_id"]]
+    assert "lineage" in codes(run(without_parent))
+
+
+def test_a_derived_case_must_match_its_parents_label_and_split():
+    cases = corpus(2)
+    index = next(i for i, c in enumerate(cases) if c["generation_method"] == "transformation")
+    cases[index]["split"] = "evaluation"
+    assert "lineage" in codes(run(cases))
+
+
+def test_replaying_the_transformations_must_reproduce_the_derived_files():
+    cases = corpus(2)
+    index = next(i for i, c in enumerate(cases) if c["generation_method"] == "transformation")
+    tampered = copy.deepcopy(cases[index])
+    tampered["files"][0]["content"] += "extra = 1\n"
+    cases[index] = finalize_case(tampered)
+    assert "replay" in codes(run(cases))
+
+
+def test_a_transformation_that_does_not_apply_to_the_parent_is_reported():
+    cases = corpus(2)
+    index = next(i for i, c in enumerate(cases) if c["generation_method"] == "transformation")
+    tampered = copy.deepcopy(cases[index])
+    tampered["transformations"][0]["params"] = {"file": "gone.py"}
+    cases[index] = tampered
+    assert "replay" in codes(run(cases))
+
+
+def test_derived_cases_before_their_parent_are_still_checked():
+    cases = corpus(2)
+    ordered = sorted(cases, key=lambda c: c["generation_method"] == "template")
+    assert run(ordered).ok
+
+
+def test_a_group_must_stay_in_one_split():
+    cases = corpus(2)
+    index = next(i for i, c in enumerate(cases) if c["generation_method"] == "template")
+    cases[index]["split"] = "evaluation"
+    assert "split" in codes(run(cases))
+
+
+def test_a_unit_must_stay_in_one_group():
+    cases = corpus(2)
+    index = next(i for i, c in enumerate(cases) if c["generation_method"] == "template")
+    cases[index]["split_group"] = "g-" + "0" * 16
+    assert "split" in codes(run(cases))
+
+
+def test_holdout_cases_are_refused_unless_allowed():
+    cases = corpus(2, split="holdout")
+    assert "holdout" in codes(run(cases))
+    assert run(cases, allow_holdout=True).ok
+
+
+def test_the_license_of_every_case_must_match():
+    cases = corpus(2)
+    cases[0]["license"] = "MIT"
+    assert "license" in codes(run(cases))
+
+
+def test_problems_are_capped_but_counted():
+    cases = corpus(3, derive=1)
+    for case in cases:
+        case["license"] = "MIT"
+    report = validate_corpus(lambda: iter(cases), max_problems=3)
+    assert len(report.problems) == 3
+    assert report.by_code["license"] == len(cases)
+    assert report.to_dict()["problems_truncated"] is True
+
+
+def test_the_report_is_json_serializable():
+    import json
+
+    json.dumps(run(corpus(2)).to_dict())
