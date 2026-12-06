@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install
+        run: uv sync --locked
+      - name: Format
+        run: uv run --no-sync ruff format --check
+      - name: Lint
+        run: uv run --no-sync ruff check
+      - name: Test
+        run: uv run --no-sync pytest
+      - name: Smoke test
+        run: bash scripts/smoke.sh
+      - name: Reproducibility of the default suite
+        run: |
+          uv run --no-sync corpus generate --out "$RUNNER_TEMP/a" --quiet
+          uv run --no-sync corpus generate --out "$RUNNER_TEMP/b" --quiet --workers 2
+          uv run --no-sync corpus validate "$RUNNER_TEMP/a"
+          diff -r -x timing.json "$RUNNER_TEMP/a" "$RUNNER_TEMP/b"
