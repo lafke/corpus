@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import os
 import tempfile
 from collections.abc import Iterator
@@ -42,6 +43,49 @@ def atomic_write(path: Path, data: bytes) -> None:
         with contextlib.suppress(FileNotFoundError):
             os.unlink(temporary)
         raise
+
+
+class AtomicWriter:
+    """Stream bytes into a temporary file and publish it under its name only on ``commit``.
+
+    It also measures what it wrote, so a manifest needs no second pass over the file.
+    """
+
+    def __init__(self, path: Path) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.path = path
+        handle, self.temporary = tempfile.mkstemp(
+            dir=path.parent, prefix=f".{path.name}.", suffix=".tmp"
+        )
+        self._stream = os.fdopen(handle, "wb")
+        self._digest = hashlib.sha256()
+        self.bytes = 0
+        self.lines = 0
+        self.done = False
+
+    def write(self, data: bytes) -> None:
+        self._stream.write(data)
+        self._digest.update(data)
+        self.bytes += len(data)
+        self.lines += data.count(b"\n")
+
+    @property
+    def sha256(self) -> str:
+        return self._digest.hexdigest()
+
+    def commit(self) -> None:
+        self._stream.flush()
+        os.fsync(self._stream.fileno())
+        self._stream.close()
+        os.replace(self.temporary, self.path)
+        self.done = True
+
+    def abort(self) -> None:
+        if not self.done:
+            self._stream.close()
+            with contextlib.suppress(FileNotFoundError):
+                os.unlink(self.temporary)
+            self.done = True
 
 
 class LockHeld(RuntimeError):
