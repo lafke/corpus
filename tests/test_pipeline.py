@@ -501,3 +501,10 @@ def test_memory_does_not_grow_with_the_size_of_the_corpus(tmp_path):
 
 
 peak = peak_for
+
+
+def test_a_symbolic_link_inside_a_corpus_directory_is_a_problem(tmp_path):
+    out = tmp_path / "out"
+    generate(SMALL, out)
+    (out / "shards" / "link.jsonl").symlink_to(tmp_path / "elsewhere")
+    assert any("symlink" in problem for problem in Layout(out).problems())

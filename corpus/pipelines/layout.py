@@ -18,6 +18,7 @@ from typing import Any
 
 from corpus.hashing import canonical_json, sha256_hex
 from corpus.pipelines.files import atomic_write, child
+from corpus.validators.paths import tree_issues
 
 RUN_FILE = "run.json"
 TIMING_FILE = "timing.json"
@@ -140,6 +141,7 @@ class Layout:
             return [str(error)]
         except (OSError, ValueError):
             return [f"{RUN_FILE} cannot be read"]
+        found += [f"{issue.code}: {issue.message}" for issue in tree_issues(self.root)]
         if run.get("status") != "complete":
             found.append(f"the run is {run.get('status', 'unknown')}, not complete")
         for stream in STREAMS:
