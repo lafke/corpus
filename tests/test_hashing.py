@@ -60,3 +60,21 @@ def test_structure_hash_is_independent_of_file_order_in_the_record():
     helper = "def build(item):\n    return item.strip()\n"
     one = [{"path": "app.py", "content": entry}, {"path": "helpers.py", "content": helper}]
     assert structure_hash(one, ["app.py"]) == structure_hash(list(reversed(one)), ["app.py"])
+
+
+def test_a_local_renamed_in_one_function_only_keeps_the_structure_hash():
+    first = (
+        "def a():\n    found = 1\n    return found\n\n\ndef b():\n    found = 2\n    return found\n"
+    )
+    second = first.replace("found = 1", "other = 1").replace(
+        "return found\n\n\ndef b", "return other\n\n\ndef b"
+    )
+    one = [{"path": "m.py", "content": first}]
+    two = [{"path": "m.py", "content": second}]
+    assert structure_hash(one, ["m.py"]) == structure_hash(two, ["m.py"])
+
+
+def test_locals_of_different_shape_still_differ():
+    one = [{"path": "m.py", "content": "def a(x):\n    y = x\n    return y\n"}]
+    two = [{"path": "m.py", "content": "def a(x):\n    y = x\n    return x\n"}]
+    assert structure_hash(one, ["m.py"]) != structure_hash(two, ["m.py"])
