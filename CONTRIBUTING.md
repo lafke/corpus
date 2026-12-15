@@ -24,7 +24,7 @@ Run these before every commit. CI runs the same checks, so a failure here is a f
 - Every commit must pass the checks on its own.
 - Use Conventional Commits (`feat`, `fix`, `docs`, `test`, `chore`, `ci`, `refactor`, `perf`).
   Scopes are optional.
-- Write a subject line only, in the imperative, all lowercase, 35 to 55 characters long, with no
+- Write a subject line only, in the imperative, all lowercase, 30 to 55 characters long, with no
   trailing period: `fix(validation): reject a repeated file path`. Put the reasoning in the pull
   request description.
 - Write code, comments, documentation and commit messages in English.

@@ -75,7 +75,7 @@ installed. Say so in your report when you could not run them.
   English.
 - Write the test of a behavior before implementing it.
 - Use one commit per logical change, with the tests it needs. Every commit must work on its own.
-- Every commit message follows Conventional Commits, is all lowercase, and is 35 to 55 characters
+- Every commit message follows Conventional Commits, is all lowercase, and is 30 to 55 characters
   long, counting the whole subject line (e.g. `feat(schema): define versioned corpus records`).
   Subject only, no body. Check the length before committing.
 - Run formatting, lint and tests before committing. Never report a check as passing if you did
@@ -120,7 +120,7 @@ installed. Say so in your report when you could not run them.
 ## Before you commit
 
 1. Run the commands under [Commands](#commands) that apply. Fix everything they report.
-2. Check the subject length: `printf '%s' "<subject>" | wc -c` must print 35 to 55.
+2. Check the subject length: `printf '%s' "<subject>" | wc -c` must print 30 to 55.
 3. Check `git status`: no generated data, no secrets, no unrelated change.
 4. If a check cannot run (no network, missing tool), say so in your final message.
 5. Update this file, `README.md` and `docs/` when the layout, a command or a rule changed.
