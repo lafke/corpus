@@ -174,3 +174,20 @@ def test_a_decoy_sink_leaves_one_location(language):
         text = "\n".join(f["content"] for f in case["files"])
         assert text.count(case["features"]["variant"]) >= 2
         assert len([x for x in case["locations"] if x["role"] == "sink"]) == 1
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_members_of_a_pair_never_share_a_structure_hash(language):
+    """Otherwise the duplicate check would drop the pair as two copies of one case."""
+    seen, same = set(), []
+    for family in families(language):
+        if (family.framework, family.technique) in seen:
+            continue
+        seen.add((family.framework, family.technique))
+        shapes = {}
+        for case in cases_of(family.decode(0)):
+            if case["generation_method"] == "template" and case["pair_id"]:
+                shapes[case["expected"]["status"]] = case["structure_hash"]
+        if shapes.get("safe") is not None and shapes["safe"] == shapes.get("vulnerable"):
+            same.append(family.decode(0).key)
+    assert not same, same[:5]

@@ -4,7 +4,7 @@ import pytest
 
 from corpus.hashing import structure_hash
 from corpus.parsers import parse
-from corpus.semantics import declared_names
+from corpus.semantics import declared_names, semantic_shape
 
 
 def digest(path, source):
@@ -59,3 +59,31 @@ def test_an_object_initializer_member_is_not_a_declared_name():
     names = declared_names([parse("csharp", source)])
     assert "o" in names
     assert "Secure" not in names
+
+
+ASSIGNED = {
+    "python": "term = {}\n",
+    "javascript": "let term = {};",
+    "typescript": "const term: string = {};",
+    "tsx": "const term: string = {};",
+    "go": "package p\nfunc f() {{ term := {}; _ = term }}",
+    "php": "<?php $term = {};",
+    "java": "class A{{ void f() {{ var term = {}; }} }}",
+    "csharp": "class A{{ void F() {{ var term = {}; }} }}",
+    "kotlin": "fun f() {{ val term = {} }}",
+    "ruby": "term = {}\n",
+}
+
+
+@pytest.mark.parametrize("language", ASSIGNED)
+def test_the_value_that_is_assigned_is_not_a_declared_name(language):
+    names = declared_names([parse(language, ASSIGNED[language].format("Imported"))])
+    assert "Imported" not in names
+
+
+@pytest.mark.parametrize("language", ASSIGNED)
+def test_the_two_boolean_values_differ(language):
+    yes, no = ("True", "False") if language == "python" else ("true", "false")
+    source = ASSIGNED[language]
+    shapes = [semantic_shape([parse(language, source.format(v))]) for v in (yes, no)]
+    assert shapes[0] != shapes[1]

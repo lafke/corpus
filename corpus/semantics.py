@@ -95,7 +95,11 @@ def declared_names(roots: Sequence[Node]) -> set[str]:
                 targets += _targets(node.child_by_field_name("left"))
             if kind in DECLARATION_TYPES or kind.endswith(DECLARATION_SUFFIXES):
                 named = node.child_by_field_name("name") or node.child_by_field_name("pattern")
-                if named is None:  # grammars without fields, such as Kotlin
+                # Grammars without fields, such as Kotlin, name the declaration by its first leaf.
+                # With a nested declaration, such as ``val x = y``, that one holds the name and
+                # a leaf of this node is the value.
+                nested = any(c.type.endswith("_declaration") for c in node.named_children)
+                if named is None and not nested:
                     named = next((c for c in node.named_children if _leaf_name(c)), None)
                 targets += _targets(named)
             found.update(leaf.text.decode() for leaf in targets)
