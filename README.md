@@ -7,12 +7,12 @@ static analysis (SAST) and vulnerability detection tools. It is a Python command
 It is not tied to one tool. The Lafke engine is one consumer; any SAST tool can read the exports.
 Scoring a tool and analyzing code are done elsewhere: see [Scope](#scope).
 
-Status: version 0.1.0. Python is the only language so far. Licensed under Apache-2.0; see
+Status: version 0.1.0. Python is the default language. Licensed under Apache-2.0; see
 [License](#license).
 
 ## What a case is
 
-A case is a small, self-contained Python program (one or more files) with an expectation:
+A case is a small source example (one or more files) with an expectation:
 
 - `vulnerable`: the targeted weakness is present at the recorded location.
 - `safe`: the targeted weakness is absent at the evaluated locations. It does not mean the
@@ -41,6 +41,9 @@ The default suite takes a few seconds and writes 1,008 cases from 160 units: 480
 by transformations. No case is marked human-reviewed. Generated data stays under `data/`, which
 Git ignores.
 
+Use `--language typescript` or `--language javascript` to select a Node family.
+See [language coverage](docs/languages.md) for suites, counts and limitations.
+
 ## Commands
 
 | Command | What it does |
@@ -52,7 +55,7 @@ Git ignores.
 | `corpus manifest PATH` | Write `manifest.json` for a corpus directory. |
 | `corpus list` | List weaknesses, frameworks, transformation rules and suites. |
 
-Useful options of `generate`: `--cwe`, `--framework`, `--seed`, `--limit` (units), `--workers`,
+Useful options of `generate`: `--language`, `--cwe`, `--framework`, `--seed`, `--limit` (units), `--workers`,
 `--out`, `--resume`, `--force`, `--dry-run`, `--suite`, `--verbose`. Add `--json` to any command
 to get machine-readable output on standard output; progress and errors go to standard error.
 

@@ -272,7 +272,7 @@ def _write_run(
             "status": status,
             "config": config.to_dict(),
             "config_hash": digest,
-            "versions": versions(),
+            "versions": versions(config.language),
             "holdout_key_id": key_id,
             "shards": config.shards,
             "counts": result.counts(),

@@ -6,12 +6,12 @@ default suite at version 0.1.0.
 
 ## Summary
 
-Synthetic Python programs with expectations about one targeted weakness each, for evaluating
+Synthetic source examples with expectations about one targeted weakness each, for evaluating
 static analysis and vulnerability detection tools. They are not training data.
 
 | | |
 | --- | --- |
-| Language | Python (syntax checked against 3.10) |
+| Languages | Python by default, plus [language profiles](docs/languages.md) |
 | Weaknesses | CWE-89, CWE-78, CWE-22, CWE-79, CWE-601, CWE-918, CWE-95, CWE-502 |
 | Frameworks | Flask, Django, FastAPI, command line programs |
 | Default suite | 160 units, 1,008 cases, 1,257 files |
@@ -47,7 +47,7 @@ reviewed by a person.
 
 ## Known limits
 
-Templated and combinatorial rather than natural; small programs; one language; derived cases
+Templated and combinatorial rather than natural; small programs; derived cases
 are not independent of their parent; the label check is specific to these templates. See
 [limitations](docs/limitations.md).
 

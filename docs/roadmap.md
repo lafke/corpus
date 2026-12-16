@@ -12,9 +12,7 @@ Nothing here is promised. It is the order in which the next work makes sense.
 
 ## Later
 
-- A second language. The language registry, templates, structure check and transformation rules
-  are the parts that must be written for it. Candidates named so far: JavaScript, TypeScript and
-  TSX, Go, Java, Kotlin, C#, PHP and Ruby.
+- Extend the [single-file profiles](languages.md) with more input channels, TSX and project-level validation.
 - Parquet export next to JSONL.
 - An adapter verified against a specific benchmark runner, written with Lafke benchmarks.
 - Publishing a public corpus to Hugging Face, once the holdout policy is settled. Nothing is uploaded today.

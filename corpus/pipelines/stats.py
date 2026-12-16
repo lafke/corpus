@@ -7,6 +7,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from corpus.generators.frameworks import FRAMEWORKS
+from corpus.generators.native import PROFILES
 from corpus.generators.spec import CONTROLS, FLOWS, PRELUDES
 from corpus.generators.templates import CATEGORIES
 
@@ -32,6 +33,7 @@ def compute_stats(cases: Iterable[dict[str, Any]]) -> dict[str, Any]:
     files_total = 0
     for case in cases:
         total += 1
+        simple["language"][case["language"]] += 1
         status = case["expected"]["status"]
         simple["status"][status] += 1
         simple["generation_method"][case["generation_method"]] += 1
@@ -63,15 +65,32 @@ def compute_stats(cases: Iterable[dict[str, Any]]) -> dict[str, Any]:
         **{name: dict(sorted(counter.items())) for name, counter in sorted(simple.items())},
         "status_by_cwe": {k: dict(sorted(v.items())) for k, v in sorted(by_cwe_status.items())},
         "status_by_split": {k: dict(sorted(v.items())) for k, v in sorted(by_split_status.items())},
-        "coverage": _coverage(axis_seen, variants),
+        "coverage": _coverage(axis_seen, variants, set(simple["language"])),
     }
 
 
 def _coverage(
-    seen: dict[str, Counter[str]], variants: dict[str, set[str]]
+    seen: dict[str, Counter[str]], variants: dict[str, set[str]], languages: set[str]
 ) -> dict[str, dict[str, Any]]:
     report: dict[str, dict[str, Any]] = {}
-    for axis, available in AXES.items():
+    axes = {name: set() for name in AXES}
+    targets: dict[str, set[str]] = defaultdict(set)
+    for language in languages or {"python"}:
+        if profile := PROFILES.get(language):
+            axes["framework"].update(profile.frames)
+            axes["input_channel"].update(("query", "argv", "opaque"))
+            axes["data_flow"].update(profile.flows)
+            axes["control_flow"].update(profile.controls)
+            axes["prelude"].update(profile.preludes)
+            for cwe, sink in profile.sinks.items():
+                targets[cwe].add(sink.api)
+        else:
+            for axis, values in AXES.items():
+                axes[axis].update(values)
+            for cwe, category in CATEGORIES.items():
+                targets[cwe].update(v.id for v in category.variants)
+    for axis, values in axes.items():
+        available = sorted(values) if languages - {"python"} else AXES[axis]
         covered = [value for value in available if seen[axis][value] > 0]
         report[axis] = {
             "covered": len(covered),
@@ -79,8 +98,8 @@ def _coverage(
             "missing": [v for v in available if v not in covered],
         }
     categories = {}
-    for cwe, category in CATEGORIES.items():
-        wanted = {v.id for v in category.variants}
+    for cwe, wanted in targets.items():
+        category = CATEGORIES[cwe]
         found = variants.get(cwe, set()) & wanted
         categories[cwe] = {
             "category": category.name,
@@ -98,6 +117,7 @@ def render(stats: dict[str, Any]) -> str:
         f"cases {stats['cases']}  files {stats['files']}  human-reviewed {stats['human_reviewed']}"
     ]
     for name in (
+        "language",
         "status",
         "generation_method",
         "label_basis",

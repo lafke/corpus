@@ -67,3 +67,12 @@ rule.
    register it in `RULES`.
 3. Bump nothing else: a rule's `version` is recorded in each derived case, and a version
    mismatch makes replay fail loudly.
+
+## Single-file profiles
+
+Each rule requires the profile's original single-line string assignment. It evaluates
+the expression once and immediately reads the same value from a fresh local carrier.
+The carrier never escapes. This changes the data flow while preserving the source,
+sink, control path and label, including an undetermined origin. Replay rejects other
+parameters or versions. At most two separate children are emitted per parent.
+Node uses an array slot and an object field.

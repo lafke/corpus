@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from corpus.generators.assemble import Program
+from corpus.generators.native import PROFILES
 from corpus.generators.transforms.base import NotApplicable
 from corpus.generators.transforms.chain import replay
 from corpus.schema.case import DEFAULT_LICENSE
@@ -254,8 +255,12 @@ class Checker:
 
     def _replay(self, case: dict[str, Any], parent: Program) -> list[Issue]:
         try:
-            result = replay(parent, case["transformations"])
-        except NotApplicable as error:
+            if profile := PROFILES.get(case["language"]):
+                (step,) = case["transformations"]
+                result = profile.transform(parent, step)
+            else:
+                result = replay(parent, case["transformations"])
+        except (NotApplicable, KeyError, ValueError, IndexError) as error:
             return [Issue("replay", f"the recorded transformations do not apply: {error}")]
         mine = Program.from_case(case)
         if result.files != mine.files:

@@ -15,6 +15,7 @@ import hashlib
 import hmac
 from dataclasses import dataclass, field
 
+from corpus.generators.native import PROFILES
 from corpus.generators.spec import Spec
 from corpus.generators.templates import CATEGORIES
 from corpus.hashing import sha256_hex
@@ -73,7 +74,10 @@ class SplitPolicy:
         """Spread the families of one weakness evenly over the splits."""
         category = CATEGORIES[spec.cwe]
         ranked = sorted(
-            category.frameworks, key=lambda fw: _unit_interval(self.salt, "family", spec.cwe, fw)
+            PROFILES[spec.language].frameworks(spec.cwe)
+            if spec.language in PROFILES
+            else category.frameworks,
+            key=lambda fw: _unit_interval(self.salt, "family", spec.cwe, fw),
         )
         return (ranked.index(spec.framework) + 0.5) / len(ranked)
 

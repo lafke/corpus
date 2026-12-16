@@ -49,6 +49,8 @@ def shape(root: Node) -> list[str]:
             result.append(")")
         elif not node.is_extra and node.type != ";":
             result.append(node.type)
+            if node.type in {"property_identifier", "field_identifier"}:
+                result.append(node.text.decode())
             if node.child_count and node.type not in {
                 "string",
                 "interpreted_string_literal",

@@ -35,10 +35,12 @@ class Spec:
     prelude: str
     variant: str
     safe_kind: str
+    language: str = "python"
 
     @property
     def key(self) -> str:
-        return "|".join(
+        prefix = "" if self.language == "python" else self.language + "|"
+        return prefix + "|".join(
             (
                 self.cwe,
                 self.framework,
@@ -61,4 +63,5 @@ class Spec:
 
     @property
     def family(self) -> str:
-        return f"{self.cwe}|{self.framework}"
+        prefix = "" if self.language == "python" else self.language + "|"
+        return prefix + f"{self.cwe}|{self.framework}"

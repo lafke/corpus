@@ -4,9 +4,8 @@ These are known limits of 0.1.0, stated so results are not read for more than th
 
 ## Scope
 
-- **One language.** Only Python (syntax checked against 3.10) exists. Other languages are
-  design targets, not features.
-- **Eight weaknesses and four frameworks.** Flask, Django, FastAPI and command line programs;
+- **Language coverage.** See [language profiles](languages.md) for supported subsets.
+- **Python covers eight weaknesses and four frameworks.** Flask, Django, FastAPI and command line programs;
   the weaknesses are listed in [generation](generation.md). Many real weaknesses are not covered
   (authentication, authorization, cryptography, race conditions, business logic, memory safety,
   and everything that needs configuration or runtime state).
@@ -20,13 +19,13 @@ These are known limits of 0.1.0, stated so results are not read for more than th
   well on real code, and the reverse.
 - Derived cases are variations of a parent, not independent samples. About two thirds of the
   default suite is derived.
-- The `unknown` cases are one kind (a value from an unresolved import) and not a sample of the
+- The `unknown` cases are one kind (a value from an unresolved provider) and not a sample of the
   ambiguity in real code.
 
 ## Labels
 
 - Labels are fixed by construction or by a rule that preserves them, and checked by a
-  name-level dependence analysis written for these templates. The analysis is not a general proof
+  Python dependence check or single-file template reconstruction. The analysis is not a general proof
   of semantic equivalence or of exploitability. It can disagree with a precise analyzer on
   subtle cases.
 - `safe` means the targeted weakness is absent at the evaluated locations. Whether a mitigation

@@ -30,6 +30,8 @@ redefine them here. This file applies them: see [Rules](#rules).
 
 - `corpus/`: the Python package.
   - `parsers.py`: local Tree-sitter grammars for TypeScript, JavaScript, Go and PHP.
+  - `generators/native/`: single-file language profiles, paired sinks and transformations.
+    `validators/native.py` reconstructs these cases. Use `corpus list --language typescript`.
   - `schema/`: JSON Schemas (`case.schema.json`, `manifest.schema.json`) and helpers.
   - `generators/`: seeded random streams (`rng.py`), the case space (`space.py`, `spec.py`),
     split assignment (`splits.py`), one unit of generation (`unit.py`), `templates/` (one module

@@ -19,6 +19,7 @@ from corpus.exporters.base import ExportError
 from corpus.exporters.jsonl import export_jsonl
 from corpus.exporters.manifest import MANIFEST_FILE, build_manifest, write_manifest
 from corpus.generators.frameworks import FRAMEWORKS
+from corpus.generators.native import PROFILES
 from corpus.generators.templates import CATEGORIES
 from corpus.generators.transforms.rules import RULES
 from corpus.pipelines.config import SUITES, ConfigError, RunConfig, load_suite
@@ -70,12 +71,13 @@ def build_parser() -> argparse.ArgumentParser:
         default="all",
         choices=["all", "cwes", "frameworks", "rules", "suites", "splits"],
     )
+    listing.add_argument("--language", choices=["python", *PROFILES], default="python")
     common(listing)
 
     gen = commands.add_parser("generate", help="generate a corpus into a directory")
     gen.add_argument("--out", default=DEFAULT_OUT, help=f"output directory (default {DEFAULT_OUT})")
     gen.add_argument("--suite", default="default", help="built-in suite name or a TOML file")
-    gen.add_argument("--language", help="language to generate (only python exists)")
+    gen.add_argument("--language", choices=["python", *PROFILES], help="language to generate")
     gen.add_argument("--framework", action="append", help="limit to a framework; repeatable")
     gen.add_argument("--cwe", action="append", help="limit to a weakness, e.g. CWE-89; repeatable")
     gen.add_argument("--seed", type=int, help="seed of the generation")
@@ -127,6 +129,10 @@ def cmd_list(args: argparse.Namespace) -> int:
         "suites": sorted(p.stem for p in SUITES.glob("*.toml")),
         "splits": list(SPLITS),
     }
+    if profile := PROFILES.get(args.language):
+        data["cwes"] = {cwe: CATEGORIES[cwe].name for cwe in profile.sinks}
+        data["frameworks"] = {fw: ["argv" if fw == "none" else "query"] for fw in profile.frames}
+        data["rules"] = profile.transforms
     if args.what != "all":
         data = {args.what: data[args.what]}
     if args.json:

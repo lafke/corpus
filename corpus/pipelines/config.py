@@ -8,10 +8,10 @@ from pathlib import Path
 from typing import Any
 
 from corpus import __version__
-from corpus.generators.frameworks import FRAMEWORKS
+from corpus.generators.native import PROFILES
 from corpus.generators.space import CaseSpace, InvalidCombination
 from corpus.generators.splits import DEFAULT_RATIOS, SplitPolicy
-from corpus.generators.templates import CATEGORIES, TEMPLATE_VERSION
+from corpus.generators.templates import TEMPLATE_VERSION
 from corpus.generators.transforms.rules import RULES
 from corpus.generators.unit import GENERATOR, LANGUAGE_VERSION, Settings
 from corpus.hashing import canonical_json, sha256_hex
@@ -44,22 +44,12 @@ class RunConfig:
     shard_units: int = 20
 
     def __post_init__(self) -> None:
-        if self.language != "python":
-            raise ConfigError(f"unknown language {self.language!r}; known: python")
         if self.limit < 1:
             raise ConfigError("limit must be at least 1")
         if self.shard_units < 1:
             raise ConfigError("shard_units must be at least 1")
         if self.derive < 0 or self.unknown_every < 1:
             raise ConfigError("derive must be >= 0 and unknown_every >= 1")
-        for cwe in self.cwes:
-            if cwe not in CATEGORIES:
-                raise ConfigError(f"unknown weakness {cwe}; known: {', '.join(CATEGORIES)}")
-        for framework in self.frameworks:
-            if framework not in FRAMEWORKS:
-                raise ConfigError(
-                    f"unknown framework {framework!r}; known: {', '.join(FRAMEWORKS)}"
-                )
         try:
             self.policy()
             self.space()
@@ -74,7 +64,7 @@ class RunConfig:
         )
 
     def space(self) -> CaseSpace:
-        return CaseSpace(self.cwes or None, self.frameworks or None)
+        return CaseSpace(self.cwes or None, self.frameworks or None, self.language)
 
     def settings(self) -> Settings:
         return Settings(
@@ -113,21 +103,28 @@ class RunConfig:
         return RunConfig.from_dict(data)
 
 
-def versions() -> dict[str, Any]:
+def versions(language: str = "python") -> dict[str, Any]:
     """The versions that, with the configuration, decide the output."""
+    profile = PROFILES.get(language)
     return {
         "corpus": __version__,
         "schema": SCHEMA_VERSION,
         "generator": GENERATOR,
         "templates": TEMPLATE_VERSION,
-        "rules": {name: rule.version for name, rule in sorted(RULES.items())},
-        "language_version": LANGUAGE_VERSION,
+        "rules": dict.fromkeys(profile.transforms, 1)
+        if profile
+        else {name: rule.version for name, rule in sorted(RULES.items())},
+        "language_version": profile.version if profile else LANGUAGE_VERSION,
     }
 
 
 def config_hash(config: RunConfig, holdout_key_id: str | None) -> str:
     """Identifies a run: a resume continues only a run with the same hash."""
-    payload = {"config": config.to_dict(), "versions": versions(), "holdout_key": holdout_key_id}
+    payload = {
+        "config": config.to_dict(),
+        "versions": versions(config.language),
+        "holdout_key": holdout_key_id,
+    }
     return sha256_hex(canonical_json(payload))
 
 

@@ -3,7 +3,7 @@
 The generator is deterministic and uses no language model, no network and no system random
 source. The same configuration and seed give the same bytes.
 
-## The case space
+## The Python case space
 
 A contrast pair is a point in a product of axes:
 
@@ -56,7 +56,7 @@ A suite is a TOML file; `corpus generate --suite default` uses `corpus/suites/de
 
 | Key | Meaning |
 | --- | --- |
-| `language` | Only `python`. |
+| `language` | Defaults to `python`. See [language profiles](languages.md). |
 | `cwes`, `frameworks` | Limit the space. Empty means all. |
 | `seed` | Seed of the walk and of every random stream. |
 | `limit` | Number of units. |

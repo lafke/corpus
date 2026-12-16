@@ -9,6 +9,7 @@ from typing import Any
 from corpus import __version__
 from corpus.generators.assemble import Program, build_program, describe
 from corpus.generators.names import Names, pick_names
+from corpus.generators.native import PROFILES
 from corpus.generators.rng import DetRandom
 from corpus.generators.spec import Spec
 from corpus.generators.splits import SplitPolicy
@@ -56,13 +57,17 @@ def draft(
     files = [{"path": path, "content": text} for path, text in program.files.items()]
     return {
         "schema_version": SCHEMA_VERSION,
-        "language": LANGUAGE,
-        "language_version": LANGUAGE_VERSION,
+        "language": spec.language,
+        "language_version": PROFILES[spec.language].version
+        if spec.language in PROFILES
+        else LANGUAGE_VERSION,
         "framework": spec.framework,
         "cwe": spec.cwe,
         "category": category.name,
         "expected": {"status": status, "locations": ["sink"]},
-        "description": describe(spec, role, category.subject),
+        "description": f"A {spec.language} function passes a value to {category.subject}."
+        if spec.language in PROFILES
+        else describe(spec, role, category.subject),
         "files": files,
         "entrypoints": program.entrypoints,
         "locations": program.locations,
@@ -101,7 +106,19 @@ def base_drafts(spec: Spec, settings: Settings, split: str) -> list[tuple[str, d
     if DetRandom(settings.seed, spec.key, "unknown").randrange(settings.unknown_every) == 0:
         roles.append("unknown")
     return [
-        (role, draft(spec, role, build_program(spec, role, names), settings, split, group))
+        (
+            role,
+            draft(
+                spec,
+                role,
+                PROFILES[spec.language].build(spec, role)
+                if spec.language in PROFILES
+                else build_program(spec, role, names),
+                settings,
+                split,
+                group,
+            ),
+        )
         for role in roles
     ]
 
@@ -150,6 +167,13 @@ def unit_cases(spec: Spec, settings: Settings, split: str) -> list[dict[str, Any
         seen_content.add(parent["content_hash"])
         seen_structure.add(parent["structure_hash"])
         program = Program.from_case(parent)
+        if spec.language in PROFILES:
+            profile = PROFILES[spec.language]
+            for rule in list(profile.transforms)[: settings.derive]:
+                step = {"rule": rule, "version": 1, "params": {}}
+                child = finalize(derived_draft(parent, profile.transform(program, step), [step]))
+                cases.append(child)
+            continue
         made, attempt = 0, 0
         while made < settings.derive and attempt < settings.derive * 4:
             rng = DetRandom(settings.seed, spec.key, role, "derive", str(attempt))

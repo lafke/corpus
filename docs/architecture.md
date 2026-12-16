@@ -44,7 +44,7 @@ not depend on the number of workers. See [reproducibility](reproducibility.md).
 ## Extension points
 
 - A **language** is described in `languages.py` (extensions and a syntax checker) and needs
-  templates and a structure checker of its own. Only Python exists.
+  templates and a structure checker of its own. See [language profiles](languages.md) for the single-file generators.
 - A **weakness** is a module under `generators/templates/`.
 - A **transformation** is a `Rule` in `generators/transforms/rules.py`.
 - An **adapter** is a module under `adapters/` that rewrites the layout of an export.

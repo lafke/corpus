@@ -12,6 +12,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from corpus.generators.frameworks import FRAMEWORKS
+from corpus.generators.native import PROFILES
 from corpus.generators.rng import interleave_index, permute
 from corpus.generators.spec import CONTROLS, FLOWS, PRELUDES, Spec
 from corpus.generators.templates import CATEGORIES
@@ -67,30 +68,55 @@ class _CategorySpace:
         )
 
 
+class _HandlerSpace:
+    def __init__(self, language: str, category: Category, frameworks: Sequence[str]):
+        self.category = category
+        self.specs = PROFILES[language].specs(category.cwe, tuple(frameworks))
+        self.size = len(self.specs)
+
+    def decode(self, rank: int) -> Spec:
+        return self.specs[rank]
+
+
 class CaseSpace:
     """The pairs that can be generated for the chosen weaknesses and frameworks."""
 
     def __init__(
-        self, cwes: Sequence[str] | None = None, frameworks: Sequence[str] | None = None
+        self,
+        cwes: Sequence[str] | None = None,
+        frameworks: Sequence[str] | None = None,
+        language: str = "python",
     ) -> None:
+        profile = PROFILES.get(language)
+        if not profile and language != "python":
+            raise InvalidCombination(f"unknown language {language}")
+        supported = profile.sinks if profile else CATEGORIES
+        available = profile.frames if profile else FRAMEWORKS
         for cwe in cwes or ():
-            if cwe not in CATEGORIES:
-                raise InvalidCombination(f"unknown weakness {cwe}; known: {', '.join(CATEGORIES)}")
+            if cwe not in supported:
+                raise InvalidCombination(f"unknown weakness {cwe}; known: {', '.join(supported)}")
         for framework in frameworks or ():
-            if framework not in FRAMEWORKS:
+            if framework not in available:
                 raise InvalidCombination(
-                    f"unknown framework {framework!r}; known: {', '.join(FRAMEWORKS)}"
+                    f"unknown framework {framework!r}; known: {', '.join(available)}"
                 )
-        chosen_frameworks = list(frameworks or FRAMEWORKS)
-        self._spaces: list[_CategorySpace] = []
+        chosen_frameworks = list(frameworks or available)
+        self._spaces: list[_CategorySpace | _HandlerSpace] = []
         for cwe, category in CATEGORIES.items():
-            if cwes and cwe not in cwes:
+            if cwe not in supported or (cwes and cwe not in cwes):
                 continue
-            space = _CategorySpace(category, chosen_frameworks)
+            space = (
+                _HandlerSpace(language, category, chosen_frameworks)
+                if profile
+                else _CategorySpace(category, chosen_frameworks)
+            )
+            if profile and not space.size and not cwes:
+                continue
             if space.size == 0:
+                choices = profile.frameworks(cwe) if profile else category.frameworks
                 raise InvalidCombination(
                     f"{cwe} cannot be combined with framework {', '.join(chosen_frameworks)}: "
-                    f"it supports {', '.join(category.frameworks)}"
+                    f"it supports {', '.join(choices)}"
                 )
             self._spaces.append(space)
         if not self._spaces:

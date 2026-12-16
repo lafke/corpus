@@ -20,6 +20,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Any
 
+from corpus.generators.native import PROFILES
 from corpus.validators import Issue
 
 NEUTRAL = frozenset(
@@ -359,6 +360,10 @@ def _evidence_present(
 
 def structure_issues(case: dict[str, Any]) -> list[Issue]:
     """Problems with how the case realizes its expected label. Empty when it does."""
+    if profile := PROFILES.get(case.get("language")):
+        from corpus.validators.native import matches
+
+        return [] if matches(profile, case) else _issue("case differs from the declared template")
     features = case.get("features", {})
     needed = ("sink_callee", "sink_args", "source_kind", "source_api", "evidence")
     if any(key not in features for key in needed):
