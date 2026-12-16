@@ -89,7 +89,9 @@ def declared_names(roots: Sequence[Node]) -> set[str]:
             targets: list[Node] = []
             if kind in PARAMETER_LISTS:
                 targets = [c for c in node.named_children if _leaf_name(c)]
-            if kind in ASSIGNMENTS:
+            # ``new Options { Secure = true }`` sets a library property and declares nothing.
+            member = node.parent is not None and node.parent.type == "initializer_expression"
+            if kind in ASSIGNMENTS and not member:
                 targets += _targets(node.child_by_field_name("left"))
             if kind in DECLARATION_TYPES or kind.endswith(DECLARATION_SUFFIXES):
                 named = node.child_by_field_name("name") or node.child_by_field_name("pattern")

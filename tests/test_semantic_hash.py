@@ -3,6 +3,8 @@
 import pytest
 
 from corpus.hashing import structure_hash
+from corpus.parsers import parse
+from corpus.semantics import declared_names
 
 
 def digest(path, source):
@@ -50,3 +52,10 @@ def test_manifest_files_do_not_hide_the_structure():
     manifest = {"path": "requirements.txt", "content": "flask==3.1.0\n"}
     one = structure_hash([code, manifest], ["a.py"], "semantic-1")
     assert one == structure_hash([code], ["a.py"], "semantic-1")
+
+
+def test_an_object_initializer_member_is_not_a_declared_name():
+    source = "class A { void F() { var o = new CookieOptions { Secure = true }; } }"
+    names = declared_names([parse("csharp", source)])
+    assert "o" in names
+    assert "Secure" not in names
