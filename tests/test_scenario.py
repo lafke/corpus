@@ -16,6 +16,7 @@ LANGUAGES = (
     "go",
     "java",
     "javascript",
+    "kotlin",
     "php",
     "python",
     "tsx",
