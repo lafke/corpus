@@ -11,7 +11,11 @@ from corpus.generators.scenario.techniques import HARD_NEGATIVES
 from corpus.generators.unit import Settings, unit_cases
 from corpus.pipelines.generate import verify
 
-LANGUAGES = ("python",)
+LANGUAGES = (
+    "javascript",
+    "python",
+    "typescript",
+)
 SETTINGS = Settings(seed=3, unknown_every=1)
 
 
