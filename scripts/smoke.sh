@@ -29,4 +29,10 @@ if corpus generate --out "$work/a" "${args[@]}" 2> /dev/null; then
 fi
 corpus generate --out "$work/never" "${args[@]}" --dry-run > /dev/null
 test ! -e "$work/never"
+
+# the scenario generator, in every language, and the configuration fixtures
+corpus generate --suite smoke --language all --limit 4 --out "$work/all" --quiet > /dev/null
+for language in "$work"/all/*; do corpus validate "$language" > /dev/null; done
+corpus iac generate --out "$work/iac" > /dev/null
+corpus iac validate "$work/iac"
 echo "smoke test passed"
