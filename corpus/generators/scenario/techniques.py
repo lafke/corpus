@@ -44,7 +44,8 @@ class Place:
         at = next((i for i in reversed(range(len(lines))) if api in lines[i]), len(lines) - 1)
         # A safe member that sinks another value does not extend the taint path.
         flows = good or not self.safe
-        carrier = re.match(r"\$?\w+", expression).group()
+        found = re.match(r"\$?\w+", expression)  # a constant carries nothing
+        carrier = found.group() if found else ""
         passed = ""
         # The line that reads the value, where a safe member can show what replaced it.
         operand = (
@@ -221,6 +222,12 @@ def unrelated_sink(p: Place, safe: bool) -> list[Line]:
     return [p.decl(preset, p.constant()), note, *use]
 
 
+def decoy_sink(p: Place, safe: bool) -> list[Line]:
+    """The dangerous call is also made with a constant, which is not the location to report."""
+    decoy = [line(x.text) for x in p.use(p.constant())]
+    return [*decoy, *p.use(p.value, good=safe)]
+
+
 def wrong_context(p: Place, safe: bool) -> list[Line]:
     """Escaping for another context is present in both members; only one also mitigates."""
     out = p.ctx.names["chosen"]
@@ -243,6 +250,7 @@ TECHNIQUES: dict[str, Technique] = {
     "independent-element": independent_element,
     "safe-branch": safe_branch,
     "unrelated-sink": unrelated_sink,
+    "decoy-sink": decoy_sink,
     "wrong-context": wrong_context,
 }
 HARD_NEGATIVES = tuple(t for t in TECHNIQUES if t != "mitigation")
@@ -252,4 +260,20 @@ def techniques_of(sink: Sink) -> tuple[str, ...]:
     """The techniques that decide something for ``sink``."""
     if not sink.taint:
         return ("mitigation", "unreachable")
-    return tuple(t for t in TECHNIQUES if t != "wrong-context" or sink.weak)
+    dropped = set() if sink.weak else {"wrong-context"}
+    if not _repeatable(sink):
+        dropped.add("decoy-sink")
+    return tuple(t for t in TECHNIQUES if t not in dropped)
+
+
+def _repeatable(sink: Sink) -> bool:
+    """Whether both forms are one statement that declares nothing, so they can be written twice."""
+    return not sink.responds and all(
+        "\n" not in text and not _declares(text) for text in (sink.bad, sink.good)
+    )
+
+
+def _declares(text: str) -> bool:
+    stored = _STORED.match(text)
+    discards = stored is not None and stored.group(1) == "_"
+    return (stored is not None and not discards) or text.startswith(("var ", "val "))

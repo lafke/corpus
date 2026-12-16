@@ -12,7 +12,7 @@ shard_units = 20
 techniques = [
     "overwrite", "unreachable", "trusted-source", "validated-input", "partial-validation",
     "validated-return", "shadowing", "context-sensitive", "independent-element", "safe-branch",
-    "unrelated-sink", "wrong-context",
+    "unrelated-sink", "decoy-sink", "wrong-context",
 ]
 
 [ratios]

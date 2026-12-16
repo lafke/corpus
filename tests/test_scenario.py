@@ -163,3 +163,14 @@ def test_another_variant_fails_the_rebuild():
 def test_the_same_specification_gives_the_same_cases(language):
     spec = next(families(language)).decode(1)
     assert cases_of(spec) == cases_of(spec)
+
+
+@pytest.mark.parametrize("language", [x for x in LANGUAGES if x != "tsx"])
+def test_a_decoy_sink_leaves_one_location(language):
+    """The dangerous call is made twice; only the call that takes the input is located."""
+    family = next(families(language, techniques="decoy-sink"))
+    for case in cases_of(family.decode(0)):
+        assert not verify(case, "Apache-2.0")
+        text = "\n".join(f["content"] for f in case["files"])
+        assert text.count(case["features"]["variant"]) >= 2
+        assert len([x for x in case["locations"] if x["role"] == "sink"]) == 1

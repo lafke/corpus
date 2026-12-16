@@ -291,7 +291,9 @@ def build(spec: Spec, role: str, seed: int = 0) -> Program:
         "technique": spec.safe_kind,
         "variant": sink.api,
         "sink_callee": (
-            sink.good_api if safe and spec.safe_kind in ("mitigation", "wrong-context") else ""
+            sink.good_api
+            if safe and spec.safe_kind in ("mitigation", "wrong-context", "decoy-sink")
+            else ""
         )
         or sink.api,
         "mitigation": spec.safe_kind if safe else None,
