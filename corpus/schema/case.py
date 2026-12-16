@@ -61,6 +61,7 @@ def finalize_case(draft: dict[str, Any]) -> dict[str, Any]:
         file["sha256"] = sha256_hex(file["content"])
     case["content_hash"] = content_hash(case["files"])
     entry_files = [e["file"] for e in case.get("entrypoints", [])]
-    case["structure_hash"] = structure_hash(case["files"], entry_files)
+    scheme = case.get("features", {}).get("hash_scheme")
+    case["structure_hash"] = structure_hash(case["files"], entry_files, scheme)
     case["id"] = case_id(case["language"], case["cwe"], case["content_hash"])
     return case

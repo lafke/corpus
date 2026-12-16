@@ -47,7 +47,8 @@ def _hash_issues(case: dict[str, Any]) -> list[Issue]:
         issues.append(Issue("id", "id is not derived from the content"))
     try:
         entry_files = [e["file"] for e in case["entrypoints"]]
-        if structure_hash(case["files"], entry_files) != case["structure_hash"]:
+        scheme = case["features"].get("hash_scheme")
+        if structure_hash(case["files"], entry_files, scheme) != case["structure_hash"]:
             issues.append(Issue("structure-hash", "structure_hash does not match the files"))
     except (SyntaxError, ValueError):
         pass  # reported by the syntax validator

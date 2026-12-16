@@ -15,7 +15,8 @@ import json
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
-from corpus.parsers import GRAMMARS, parse, shape
+from corpus.parsers import GRAMMARS, SEMANTIC_GRAMMARS, parse, shape
+from corpus.semantics import semantic_shape
 
 BUILTIN_NAMES = frozenset(dir(builtins))
 
@@ -153,7 +154,22 @@ def defined_names(trees: Sequence[ast.AST], local_modules: set[str]) -> set[str]
     return defined - BUILTIN_NAMES
 
 
-def structure_hash(files: Sequence[Mapping[str, Any]], entry_files: Sequence[str]) -> str:
+def _semantic_hash(by_path: Mapping[str, str], ordered: Sequence[str], fallback: str) -> str:
+    """The semantic hash of the source files; other files, such as manifests, are left out."""
+    roots = []
+    for path in ordered:
+        for language, (extension, _) in SEMANTIC_GRAMMARS.items():
+            if path.endswith(extension):
+                try:
+                    roots.append(parse(language, by_path[path]))
+                except SyntaxError:
+                    return fallback
+    return sha256_hex(canonical_json(["semantic-1", semantic_shape(roots)]))
+
+
+def structure_hash(
+    files: Sequence[Mapping[str, Any]], entry_files: Sequence[str], scheme: str | None = None
+) -> str:
     """Hash of the code structure with self-chosen names and literal values removed.
 
     Entry files come first so that renaming a helper module cannot reorder the traversal. Imported
@@ -162,6 +178,8 @@ def structure_hash(files: Sequence[Mapping[str, Any]], entry_files: Sequence[str
     by_path = {f["path"]: f["content"] for f in files}
     ordered = [p for p in entry_files if p in by_path]
     ordered += sorted(p for p in by_path if p not in ordered)
+    if scheme == "semantic-1":
+        return _semantic_hash(by_path, ordered, sha256_hex("unparseable\0" + content_hash(files)))
     for language, (extension, _) in GRAMMARS.items():
         if ordered and ordered[0].endswith(extension):
             try:
