@@ -77,3 +77,4 @@ sink, control path and label, including an undetermined origin. Replay rejects o
 parameters or versions. At most two separate children are emitted per parent.
 Node uses an array slot and an object field.
 Go uses a slice slot and a map entry.
+PHP uses a keyed array and an object property.

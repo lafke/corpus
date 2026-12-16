@@ -9,7 +9,7 @@ from corpus.pipelines.generate import verify
 from corpus.validators.realization import structure_issues
 from corpus.validators.syntax import syntax_issues
 
-LANGS = {"typescript": 792, "javascript": 792, "go": 528}
+LANGS = {"typescript": 792, "javascript": 792, "go": 528, "php": 528}
 
 
 @pytest.mark.parametrize("language", LANGS)
@@ -89,3 +89,16 @@ def test_go_handlers(framework, source):
     first, second = [c["files"][0]["content"] for c in cases[:2]]
     assert source in first and source in second
     assert '"/bin/sh"' in first and '"/bin/sh"' not in second
+
+
+@pytest.mark.parametrize(
+    "framework,source", [("laravel", "->query("), ("symfony", "->query->get("), ("none", "$argv")]
+)
+def test_php_handlers(framework, source):
+    config = RunConfig(
+        language="php", frameworks=(framework,), cwes=("CWE-502",), limit=1, derive=0
+    )
+    cases = unit_cases(config.space().spec_at(0, 1), config.settings(), "development")
+    first, second = [c["files"][0]["content"] for c in cases[:2]]
+    assert source in first and source in second
+    assert "unserialize(" in first and "json_decode(" in second

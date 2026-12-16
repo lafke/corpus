@@ -18,6 +18,7 @@ uv run corpus stats data/routes
 | TypeScript 5 | express, hono, nextjs, fastify, none | 89, 78, 22, 79, 601, 918, 95 | 792 |
 | JavaScript ES2022 | express, hono, nextjs, fastify, none | 89, 78, 22, 79, 601, 918, 95 | 792 |
 | Go 1.22 | net-http, gin, echo, none | 89, 78, 22, 79, 601, 918 | 528 |
+| PHP 8.2 | laravel, symfony, none | 89, 78, 22, 79, 601, 918, 95, 502 | 528 |
 
 For each added language, each HTTP framework supports every listed weakness.
 The framework-free command line (`none`) omits HTML responses and redirects
@@ -42,6 +43,16 @@ closures and direct assignments. Templates use database/sql with PostgreSQL
 placeholders, os/exec, os.ReadFile, net/http and framework-specific response writers.
 The database handle is supplied by the application. There is no built-in eval,
 and decoding data alone does not establish CWE-502, so both are omitted.
+
+## PHP
+
+Use `--suite php` for Laravel, Symfony and CLI functions. The request APIs use
+Laravel query access and the Symfony query bag. Flows include references, keyed
+destructuring, arrow functions and plain assignments. Pairs cover PDO binding,
+POSIX shell arguments, local file paths, URL streams, HTML and redirect responses,
+eval and object deserialization. Assume a configured PDO handle, URL wrappers
+enabled for HTTP and the usual UTF-8 response encoding. CWE-502 describes accepting
+untrusted serialized objects. It makes no assumption about available gadget chains.
 
 ## Boundaries
 

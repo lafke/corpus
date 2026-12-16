@@ -43,6 +43,7 @@ Git ignores.
 
 Use `--language typescript` or `--language javascript` to select a Node family.
 Use `--language go` for net/http, Gin, Echo and command line cases.
+Use `--language php` for Laravel, Symfony and command line cases.
 See [language coverage](docs/languages.md) for suites, counts and limitations.
 
 ## Commands
