@@ -21,8 +21,7 @@ PURPOSES = (
     "stress",
     "evaluation",
 )
-#: TSX renders in one component, so it has no project layouts.
-FILTERED = [(s, lang) for s in PURPOSES for lang in sorted(DIALECTS) if lang != "tsx"]
+FILTERED = [(s, lang) for s in PURPOSES for lang in sorted(DIALECTS)]
 
 
 @pytest.mark.parametrize(("suite", "language"), FILTERED)

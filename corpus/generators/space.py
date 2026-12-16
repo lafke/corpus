@@ -107,8 +107,14 @@ def _scenario_spaces(
             raise InvalidCombination(f"unknown weakness {cwe}; known: {', '.join(supported)}")
     values = scenario_space.known(language)
     for axis, available in values.items():
-        for value in getattr(choice, axis):
-            if value not in available:
+        wanted = getattr(choice, axis)
+        # Channels are one vocabulary across languages, so a suite may name several of them
+        # and a language takes those that it has.
+        shared = ()
+        if axis == "channels" and set(wanted) & set(available):
+            shared = scenario_space.all_channels()
+        for value in wanted:
+            if value not in available and value not in shared:
                 raise InvalidCombination(
                     f"unknown {axis[:-1]} {value!r}; known: {', '.join(available)}"
                 )

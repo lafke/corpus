@@ -78,6 +78,10 @@ def _pick(available: Sequence[str], wanted: Sequence[str]) -> tuple[str, ...]:
     return tuple(a for a in available if not wanted or a in wanted)
 
 
+def all_channels() -> set[str]:
+    return {c for d in DIALECTS.values() for fw in d.frameworks.values() for c in fw.channels}
+
+
 def known(language: str) -> dict[str, tuple[str, ...]]:
     """Every value of every axis of ``language``."""
     d = DIALECTS[language]

@@ -84,7 +84,8 @@ generators write.
 
 Not every value exists everywhere. A dialect defines a channel only where the framework reads
 it, a flow only where the language has the construct, and a weakness only where a fixture can
-state its condition. `corpus list --generator scenario --language go` shows what a language has.
+state its condition. `corpus list --generator scenario --language go` shows what a language has. A requested channel that a language lacks is left out when the
+language has another requested one.
 
 A hard negative is a `safe` member that keeps the dangerous call in sight: the value is
 overwritten, the call is unreachable, the data is trusted or validated, a sanitized value is

@@ -98,6 +98,17 @@ def test_axis_filters_narrow_the_space():
     assert config_hash(narrowed, None) != config_hash(SMALL, None)
 
 
+def test_a_channel_that_a_language_lacks_is_left_out_beside_one_it_has():
+    config = SMALL.with_overrides(language="tsx", channels=("query", "json"), limit=4)
+    assert {config.space().spec_at(i, 1).channel for i in range(4)} == {"query"}
+
+
+@pytest.mark.parametrize("channels", [("json",), ("query", "qeury")])
+def test_a_channel_selection_with_nothing_or_a_typo_is_refused(channels):
+    with pytest.raises(ConfigError, match="unknown channel"):
+        SMALL.with_overrides(language="tsx", channels=channels, limit=4)
+
+
 def test_axis_filters_need_the_scenario_generator():
     with pytest.raises(ConfigError, match="scenario"):
         RunConfig(flows=("closure",))
