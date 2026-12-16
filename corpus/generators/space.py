@@ -9,11 +9,13 @@ same specification no matter how many workers compute it.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from corpus.generators.frameworks import FRAMEWORKS
 from corpus.generators.native import PROFILES
 from corpus.generators.rng import interleave_index, permute
+from corpus.generators.scenario import DIALECTS
+from corpus.generators.scenario import space as scenario_space
 from corpus.generators.spec import CONTROLS, FLOWS, PRELUDES, Spec
 from corpus.generators.templates import CATEGORIES
 from corpus.generators.templates.base import Category
@@ -78,6 +80,50 @@ class _HandlerSpace:
         return self.specs[rank]
 
 
+class _ScenarioSpace:
+    """The families of one weakness in the scenario generator."""
+
+    def __init__(self, cwe: str, families: list[scenario_space.Family]) -> None:
+        self.cwe = cwe
+        self.families = families
+        self.size = sum(f.size for f in families)
+
+    def decode(self, rank: int) -> Spec:
+        for family in self.families:
+            if rank < family.size:
+                return family.decode(rank)
+            rank -= family.size
+        raise IndexError(rank)
+
+
+def _scenario_spaces(
+    language: str, cwes: Sequence[str] | None, choice: scenario_space.Choice
+) -> list[_ScenarioSpace]:
+    if language not in DIALECTS:
+        raise InvalidCombination(f"unknown language {language}")
+    supported = scenario_space.cwes_of(language)
+    for cwe in cwes or ():
+        if cwe not in supported:
+            raise InvalidCombination(f"unknown weakness {cwe}; known: {', '.join(supported)}")
+    values = scenario_space.known(language)
+    for axis, available in values.items():
+        for value in getattr(choice, axis):
+            if value not in available:
+                raise InvalidCombination(
+                    f"unknown {axis[:-1]} {value!r}; known: {', '.join(available)}"
+                )
+    spaces = []
+    for cwe in supported:
+        if cwes and cwe not in cwes:
+            continue
+        families = scenario_space.families(language, cwe, choice)
+        if families:
+            spaces.append(_ScenarioSpace(cwe, families))
+        elif cwes:
+            raise InvalidCombination(f"{cwe} cannot be combined with the requested axes")
+    return spaces
+
+
 class CaseSpace:
     """The pairs that can be generated for the chosen weaknesses and frameworks."""
 
@@ -86,7 +132,14 @@ class CaseSpace:
         cwes: Sequence[str] | None = None,
         frameworks: Sequence[str] | None = None,
         language: str = "python",
+        choice: scenario_space.Choice | None = None,
     ) -> None:
+        if choice is not None:
+            if frameworks:
+                choice = replace(choice, frameworks=tuple(frameworks))
+            self._spaces = _scenario_spaces(language, cwes, choice)
+            self._finish([s.cwe for s in self._spaces])
+            return
         profile = PROFILES.get(language)
         if not profile and language != "python":
             raise InvalidCombination(f"unknown language {language}")
@@ -119,9 +172,12 @@ class CaseSpace:
                     f"it supports {', '.join(choices)}"
                 )
             self._spaces.append(space)
-        if not self._spaces:
+        self._finish([s.category.cwe for s in self._spaces])
+
+    def _finish(self, cwes: list[str]) -> None:
+        if not cwes:
             raise InvalidCombination("nothing to generate")
-        self.cwes = [s.category.cwe for s in self._spaces]
+        self.cwes = cwes
         self._sizes = [s.size for s in self._spaces]
         self.size = sum(self._sizes)
 
@@ -134,5 +190,5 @@ class CaseSpace:
             raise IndexError(f"position {k} outside the case space of {self.size} pairs")
         index, rank = interleave_index(k, self._sizes)
         space = self._spaces[index]
-        key = f"{seed}|{space.category.cwe}".encode()
+        key = f"{seed}|{self.cwes[index]}".encode()
         return space.decode(permute(rank, space.size, key))

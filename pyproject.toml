@@ -55,3 +55,5 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]
+# A dialect is declared as class attributes, and its strings are the weak code of the fixtures.
+"corpus/generators/scenario/**" = ["RUF012", "S608"]

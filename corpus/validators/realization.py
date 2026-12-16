@@ -360,6 +360,10 @@ def _evidence_present(
 
 def structure_issues(case: dict[str, Any]) -> list[Issue]:
     """Problems with how the case realizes its expected label. Empty when it does."""
+    if case.get("features", {}).get("hash_scheme"):
+        from corpus.validators.scenario import scenario_issues
+
+        return scenario_issues(case)
     if profile := PROFILES.get(case.get("language")):
         from corpus.validators.native import matches
 

@@ -32,6 +32,25 @@ def _parser(name: str):
     return check
 
 
+#: Dependency manifests of a project case, by file name, and the language that parses each.
+#: An empty name marks a data format, which the structure check reads.
+MANIFESTS = {
+    "requirements.txt": "",
+    "package.json": "",
+    "go.mod": "",
+    "composer.json": "",
+    "pom.xml": "",
+    "App.csproj": "",
+    "Gemfile": "ruby",
+    "build.gradle.kts": "kotlin",
+}
+
+
+def manifest_language(path: str) -> str | None:
+    """``None`` for a source file; otherwise what parses the manifest at ``path``."""
+    return MANIFESTS.get(path.rsplit("/", 1)[-1])
+
+
 LANGUAGES: dict[str, Language] = {
     **{name: Language(name, (ext,), _parser(name)) for name, (ext, _) in GRAMMARS.items()},
     "python": Language("python", (".py",), _parse_python),

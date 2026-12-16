@@ -15,7 +15,9 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from corpus.hashing import BUILTIN_NAMES, defined_names
+from corpus.languages import manifest_language
 from corpus.parsers import GRAMMARS, nodes, parse
+from corpus.semantics import declared_names
 from corpus.validators import Issue
 
 #: Whole words that give the label away.
@@ -49,8 +51,36 @@ def _hit(text: str) -> str | None:
     return None
 
 
+def _declared_hints(files: list[Mapping[str, Any]], language: str) -> list[Issue]:
+    """Paths, comments and declared names. Library names, such as ``secure``, are vocabulary."""
+    issues: list[Issue] = []
+    roots = []
+    for file in files:
+        path = file["path"]
+        if word := _hit(path):
+            issues.append(Issue("hint", f"path {path} contains the label-revealing word {word!r}"))
+        if manifest_language(path) is not None:
+            continue
+        try:
+            root = parse(language, file["content"])
+        except SyntaxError:
+            continue
+        roots.append(root)
+        for node in nodes(root):
+            if "comment" in node.type and (word := _hit(node.text.decode())):
+                issues.append(Issue("hint", f"a comment in {path} contains {word!r}"))
+    for name in sorted(declared_names(roots)):
+        if word := _hit(name):
+            issues.append(Issue("hint", f"identifier {name!r} contains {word!r}"))
+    return issues
+
+
 def hint_issues(
-    files: Iterable[Mapping[str, Any]], description: str, language: str = "python"
+    files: Iterable[Mapping[str, Any]],
+    description: str,
+    language: str = "python",
+    *,
+    declared_only: bool = False,
 ) -> list[Issue]:
     issues: list[Issue] = []
 
@@ -60,6 +90,8 @@ def hint_issues(
             issues.append(Issue("hint", f"{where} contains the label-revealing word {word!r}"))
 
     check("description", description)
+    if declared_only:
+        return issues + _declared_hints(list(files), language)
     trees = []
     for file in files:
         path, content = file["path"], file["content"]

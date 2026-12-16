@@ -72,6 +72,8 @@ class SplitPolicy:
 
     def _family_position(self, spec: Spec) -> float:
         """Spread the families of one weakness evenly over the splits."""
+        if spec.generator != "classic":
+            return _unit_interval(self.salt, "family", spec.family)
         category = CATEGORIES[spec.cwe]
         ranked = sorted(
             PROFILES[spec.language].frameworks(spec.cwe)

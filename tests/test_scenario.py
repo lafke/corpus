@@ -1,0 +1,154 @@
+"""The opt-in scenario generator: every axis of every language, and the pipeline over it."""
+
+import json
+
+import pytest
+
+from corpus.generators.scenario import DIALECTS
+from corpus.generators.scenario import space as scenario_space
+from corpus.generators.scenario.flows import CONTROLS
+from corpus.generators.scenario.techniques import HARD_NEGATIVES
+from corpus.generators.unit import Settings, unit_cases
+from corpus.pipelines.generate import verify
+
+LANGUAGES = ("python",)
+SETTINGS = Settings(seed=3, unknown_every=1)
+
+
+def cases_of(spec):
+    return unit_cases(spec, SETTINGS, "development")
+
+
+def problems(spec):
+    found = []
+    for case in cases_of(spec):
+        codes = verify(case, "Apache-2.0")
+        found += [(spec.key, case["expected"]["status"], codes)] if codes else []
+    return found
+
+
+def families(language, **choice):
+    picked = scenario_space.Choice(**{axis: (value,) for axis, value in choice.items()})
+    for cwe in scenario_space.cwes_of(language):
+        yield from scenario_space.families(language, cwe, picked)
+
+
+def test_every_language_is_registered():
+    assert tuple(sorted(DIALECTS)) == LANGUAGES
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_each_framework_weakness_and_technique_is_valid(language):
+    """One specification for each, rotating through the channels, routes and controls."""
+    seen, found = set(), []
+    for index, family in enumerate(families(language)):
+        keys = {(family.framework, family.cwe), (family.framework, family.technique)}
+        if keys <= seen:
+            continue
+        seen |= keys
+        size = len(family.channels) * len(family.routes) * len(family.controls)
+        found += problems(family.decode(index * 7919 % size))
+    assert not found, found[:5]
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_each_data_flow_and_layout_is_valid(language):
+    seen, found = set(), []
+    for family in families(language):
+        for rank in range(len(family.routes)):
+            spec = family.decode(rank * len(family.controls))
+            if (spec.flow, spec.layout) not in seen:
+                seen.add((spec.flow, spec.layout))
+                found += problems(spec)
+    assert not found, found[:5]
+    assert {layout for _, layout in seen} >= ({"single"} if language == "tsx" else {"layered"})
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_each_control_flow_is_valid(language):
+    family = next(families(language, techniques="mitigation"))
+    found = []
+    for control in CONTROLS:
+        rank = family.controls.index(control)
+        found += problems(family.decode(rank))
+    assert not found, found[:5]
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_every_input_channel_is_valid(language):
+    seen, found = set(), []
+    for family in families(language, techniques="mitigation"):
+        for position, channel in enumerate(family.channels):
+            if (family.framework, channel) not in seen:
+                seen.add((family.framework, channel))
+                rank = position * len(family.routes) * len(family.controls)
+                found += problems(family.decode(rank))
+    assert not found, found[:5]
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_every_hard_negative_technique_exists(language):
+    techniques = {family.technique for family in families(language)}
+    expected = set(HARD_NEGATIVES) - ({"wrong-context"} if language == "tsx" else set())
+    assert techniques >= expected | {"mitigation"}
+
+
+def test_the_members_of_a_pair_differ_and_carry_both_labels():
+    family = next(families("python", techniques="mitigation"))
+    cases = [c for c in cases_of(family.decode(0)) if c["generation_method"] == "template"]
+    by_status = {c["expected"]["status"]: c for c in cases}
+    assert set(by_status) == {"vulnerable", "safe", "unknown"}
+    assert by_status["vulnerable"]["structure_hash"] != by_status["safe"]["structure_hash"]
+    assert by_status["vulnerable"]["pair_id"] == by_status["safe"]["pair_id"]
+    assert by_status["unknown"]["pair_id"] is None
+
+
+def test_an_unknown_case_is_not_labelled_safe():
+    family = next(families("python", techniques="mitigation"))
+    unknown = [c for c in cases_of(family.decode(0)) if c["expected"]["status"] == "unknown"]
+    assert unknown
+    assert all(not c["features"]["barrier"] for c in unknown)
+
+
+# --------------------------------------------------------------------- independent checks
+
+
+def layered_case():
+    family = next(families("python", layouts="layered", techniques="mitigation"))
+    case = cases_of(family.decode(0))[0]
+    assert not verify(json.loads(json.dumps(case)), "Apache-2.0")
+    return case
+
+
+def codes_after(change):
+    case = layered_case()
+    change(case)
+    return verify(case, "Apache-2.0")
+
+
+def test_a_broken_witness_fails_label_realization():
+    def change(case):
+        case["features"]["witness"][-1][2] = "elsewhere"
+
+    assert "label-realization" in codes_after(change)
+
+
+def test_a_missing_project_file_is_reported():
+    def change(case):
+        case["files"] = [f for f in case["files"] if not f["path"].startswith("repository")]
+
+    codes = codes_after(change)
+    assert "structure" in codes
+
+
+def test_another_variant_fails_the_rebuild():
+    def change(case):
+        case["features"]["variant"] = "another"
+
+    assert codes_after(change)
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_same_specification_gives_the_same_cases(language):
+    spec = next(families(language)).decode(1)
+    assert cases_of(spec) == cases_of(spec)

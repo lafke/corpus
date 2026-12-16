@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Any
 
 from corpus.hashing import content_hash, sha256_hex, structure_hash
-from corpus.languages import LANGUAGES
+from corpus.languages import LANGUAGES, manifest_language
 from corpus.schema.case import DEFAULT_LICENSE, case_id, schema_errors
 from corpus.validators import Issue
 from corpus.validators.hints import hint_issues
@@ -28,7 +28,8 @@ def _file_issues(case: dict[str, Any]) -> list[Issue]:
     extensions = language.extensions if language else ()
     seen: set[str] = set()
     for file in case["files"]:
-        issues += path_issues(file["path"], extensions)
+        known = manifest_language(file["path"]) is not None
+        issues += path_issues(file["path"], () if known else extensions)
         folded = file["path"].lower()
         if folded in seen:
             issues.append(Issue("path-duplicate", f"{file['path']} repeats another path"))
@@ -132,7 +133,12 @@ def case_issues(
     for file in case["files"]:
         issues += secret_issues(file["content"])
     issues += secret_issues(case["description"])
-    issues += hint_issues(case["files"], case["description"], case["language"])
+    issues += hint_issues(
+        case["files"],
+        case["description"],
+        case["language"],
+        declared_only=bool(case["features"].get("hash_scheme")),
+    )
     if require_verified:
         verification = case["verification"]
         if verification["syntax"] != "passed" or verification["structure"] != "passed":

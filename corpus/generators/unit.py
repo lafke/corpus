@@ -158,6 +158,10 @@ def unit_cases(spec: Spec, settings: Settings, split: str) -> list[dict[str, Any
     Derived cases that repeat the content or the structure of an earlier case of the unit are
     left out; duplicates across units are the business of the corpus-level check.
     """
+    if spec.generator == "scenario":
+        from corpus.generators.scenario.unit import unit_cases as scenario_cases
+
+        return scenario_cases(spec, settings, split, finalize, derived_draft)
     cases: list[dict[str, Any]] = []
     seen_content: set[str] = set()
     seen_structure: set[str] = set()

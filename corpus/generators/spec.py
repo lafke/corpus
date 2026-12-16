@@ -36,9 +36,25 @@ class Spec:
     variant: str
     safe_kind: str
     language: str = "python"
+    layout: str = "single"
+    generator: str = "classic"
 
     @property
     def key(self) -> str:
+        if self.generator != "classic":
+            return "|".join(
+                (
+                    self.generator,
+                    self.language,
+                    self.cwe,
+                    self.framework,
+                    self.channel,
+                    self.flow,
+                    self.control,
+                    self.safe_kind,
+                    self.layout,
+                )
+            )
         prefix = "" if self.language == "python" else self.language + "|"
         return prefix + "|".join(
             (
@@ -63,5 +79,8 @@ class Spec:
 
     @property
     def family(self) -> str:
+        if self.generator != "classic":
+            # A generation family is one technique of one weakness, across frameworks and axes.
+            return "|".join((self.generator, self.language, self.cwe, self.safe_kind))
         prefix = "" if self.language == "python" else self.language + "|"
         return prefix + f"{self.cwe}|{self.framework}"

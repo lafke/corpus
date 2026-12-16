@@ -20,9 +20,20 @@ from corpus.exporters.jsonl import export_jsonl
 from corpus.exporters.manifest import MANIFEST_FILE, build_manifest, write_manifest
 from corpus.generators.frameworks import FRAMEWORKS
 from corpus.generators.native import PROFILES
+from corpus.generators.scenario import DIALECTS
+from corpus.generators.scenario import space as scenario_space
+from corpus.generators.scenario.catalog import CATALOG
+from corpus.generators.scenario.transforms import RULES as SCENARIO_RULES
 from corpus.generators.templates import CATEGORIES
 from corpus.generators.transforms.rules import RULES
-from corpus.pipelines.config import SUITES, ConfigError, RunConfig, load_suite
+from corpus.pipelines.config import (
+    AXIS_FILTERS,
+    GENERATORS,
+    SUITES,
+    ConfigError,
+    RunConfig,
+    load_suite,
+)
 from corpus.pipelines.files import UnsafePath
 from corpus.pipelines.generate import OutputError, RunResult, generate, load_holdout_key
 from corpus.pipelines.layout import Layout, NotACorpus
@@ -52,6 +63,9 @@ def emit_json(value: Any) -> None:
     out(json.dumps(value, indent=2, sort_keys=True))
 
 
+LANGUAGE_CHOICES = tuple(dict.fromkeys(("python", *PROFILES, *DIALECTS)))
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="corpus",
@@ -71,13 +85,20 @@ def build_parser() -> argparse.ArgumentParser:
         default="all",
         choices=["all", "cwes", "frameworks", "rules", "suites", "splits"],
     )
-    listing.add_argument("--language", choices=["python", *PROFILES], default="python")
+    listing.add_argument("--language", choices=list(LANGUAGE_CHOICES), default="python")
+    listing.add_argument("--generator", choices=GENERATORS, default="classic")
     common(listing)
 
     gen = commands.add_parser("generate", help="generate a corpus into a directory")
     gen.add_argument("--out", default=DEFAULT_OUT, help=f"output directory (default {DEFAULT_OUT})")
     gen.add_argument("--suite", default="default", help="built-in suite name or a TOML file")
-    gen.add_argument("--language", choices=["python", *PROFILES], help="language to generate")
+    gen.add_argument("--language", choices=list(LANGUAGE_CHOICES), help="language to generate")
+    gen.add_argument("--generator", choices=GENERATORS, help="generator (default: classic)")
+    for axis in AXIS_FILTERS:
+        name = axis.removesuffix("s")
+        gen.add_argument(
+            f"--{name}", action="append", dest=axis, help=f"limit a scenario {name}; repeatable"
+        )
     gen.add_argument("--framework", action="append", help="limit to a framework; repeatable")
     gen.add_argument("--cwe", action="append", help="limit to a weakness, e.g. CWE-89; repeatable")
     gen.add_argument("--seed", type=int, help="seed of the generation")
@@ -133,6 +154,16 @@ def cmd_list(args: argparse.Namespace) -> int:
         data["cwes"] = {cwe: CATEGORIES[cwe].name for cwe in profile.sinks}
         data["frameworks"] = {fw: ["argv" if fw == "none" else "query"] for fw in profile.frames}
         data["rules"] = profile.transforms
+    classic = args.language in ("python", *PROFILES)
+    if args.generator == "scenario" or not classic:
+        axes = scenario_space.known(args.language)
+        data["cwes"] = {c: CATALOG[c].category for c in scenario_space.cwes_of(args.language)}
+        data["frameworks"] = {
+            name: sorted(fw.channels) for name, fw in DIALECTS[args.language].frameworks.items()
+        }
+        data["rules"] = SCENARIO_RULES
+        if args.what == "all":
+            data.update({k: list(axes[k]) for k in ("flows", "controls", "techniques", "layouts")})
     if args.what != "all":
         data = {args.what: data[args.what]}
     if args.json:
@@ -157,7 +188,11 @@ def build_config(args: argparse.Namespace) -> RunConfig:
         "derive": args.derive,
         "shard_units": args.shard_units,
         "holdout_ratio": args.holdout_ratio,
+        "generator": args.generator,
     }
+    for axis in AXIS_FILTERS:
+        if getattr(args, axis):
+            overrides[axis] = getattr(args, axis)
     if args.framework:
         overrides["frameworks"] = args.framework
     if args.cwe:

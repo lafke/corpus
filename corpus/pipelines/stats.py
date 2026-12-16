@@ -8,6 +8,8 @@ from typing import Any
 
 from corpus.generators.frameworks import FRAMEWORKS
 from corpus.generators.native import PROFILES
+from corpus.generators.scenario import space as scenario_space
+from corpus.generators.scenario.catalog import CATALOG
 from corpus.generators.spec import CONTROLS, FLOWS, PRELUDES
 from corpus.generators.templates import CATEGORIES
 
@@ -31,6 +33,7 @@ def compute_stats(cases: Iterable[dict[str, Any]]) -> dict[str, Any]:
     axis_seen: dict[str, Counter[str]] = {axis: Counter() for axis in AXES}
     variants: dict[str, set[str]] = defaultdict(set)
     files_total = 0
+    scenario: dict[str, Counter[str]] = defaultdict(Counter)
     for case in cases:
         total += 1
         simple["language"][case["language"]] += 1
@@ -53,6 +56,9 @@ def compute_stats(cases: Iterable[dict[str, Any]]) -> dict[str, Any]:
         by_cwe_status[case["cwe"]][status] += 1
         by_split_status[case["split"]][status] += 1
         features = case["features"]
+        if features.get("hash_scheme"):
+            for axis in ("technique", "layout", "data_flow", "control_flow", "input_channel"):
+                scenario[axis][features[axis]] += 1
         axis_seen["framework"][case["framework"]] += 1
         for axis in FEATURE_AXES:
             axis_seen[axis][features[axis]] += 1
@@ -65,18 +71,37 @@ def compute_stats(cases: Iterable[dict[str, Any]]) -> dict[str, Any]:
         **{name: dict(sorted(counter.items())) for name, counter in sorted(simple.items())},
         "status_by_cwe": {k: dict(sorted(v.items())) for k, v in sorted(by_cwe_status.items())},
         "status_by_split": {k: dict(sorted(v.items())) for k, v in sorted(by_split_status.items())},
-        "coverage": _coverage(axis_seen, variants, set(simple["language"])),
+        "coverage": _coverage(axis_seen, variants, set(simple["language"]), bool(scenario)),
+        **(
+            {"scenario": {k: dict(sorted(v.items())) for k, v in sorted(scenario.items())}}
+            if scenario
+            else {}
+        ),
     }
 
 
 def _coverage(
-    seen: dict[str, Counter[str]], variants: dict[str, set[str]], languages: set[str]
+    seen: dict[str, Counter[str]],
+    variants: dict[str, set[str]],
+    languages: set[str],
+    scenario: bool,
 ) -> dict[str, dict[str, Any]]:
     report: dict[str, dict[str, Any]] = {}
     axes = {name: set() for name in AXES}
     targets: dict[str, set[str]] = defaultdict(set)
     for language in languages or {"python"}:
-        if profile := PROFILES.get(language):
+        if scenario:
+            values = scenario_space.known(language)
+            axes["framework"].update(values["frameworks"])
+            axes["input_channel"].update((*values["channels"], "opaque"))
+            axes["data_flow"].update(values["flows"])
+            axes["control_flow"].update(values["controls"])
+            axes["prelude"].add("none")
+            for cwe in scenario_space.cwes_of(language):
+                targets[cwe].update(
+                    f.api for f in scenario_space.families(language, cwe, scenario_space.Choice())
+                )
+        elif profile := PROFILES.get(language):
             axes["framework"].update(profile.frames)
             axes["input_channel"].update(("query", "argv", "opaque"))
             axes["data_flow"].update(profile.flows)
@@ -90,7 +115,7 @@ def _coverage(
             for cwe, category in CATEGORIES.items():
                 targets[cwe].update(v.id for v in category.variants)
     for axis, values in axes.items():
-        available = sorted(values) if languages - {"python"} else AXES[axis]
+        available = sorted(values) if scenario or languages - {"python"} else AXES[axis]
         covered = [value for value in available if seen[axis][value] > 0]
         report[axis] = {
             "covered": len(covered),
@@ -99,10 +124,10 @@ def _coverage(
         }
     categories = {}
     for cwe, wanted in targets.items():
-        category = CATEGORIES[cwe]
+        name = CATALOG[cwe].category if scenario else CATEGORIES[cwe].name
         found = variants.get(cwe, set()) & wanted
         categories[cwe] = {
-            "category": category.name,
+            "category": name,
             "variants_covered": len(found),
             "variants_available": len(wanted),
             "missing": sorted(wanted - found),

@@ -14,6 +14,7 @@ from typing import Any
 
 from corpus.generators.assemble import Program
 from corpus.generators.native import PROFILES
+from corpus.generators.scenario.transforms import apply as apply_scenario
 from corpus.generators.transforms.base import NotApplicable
 from corpus.generators.transforms.chain import replay
 from corpus.schema.case import DEFAULT_LICENSE
@@ -255,12 +256,16 @@ class Checker:
 
     def _replay(self, case: dict[str, Any], parent: Program) -> list[Issue]:
         try:
-            if profile := PROFILES.get(case["language"]):
+            if case["features"].get("hash_scheme"):
+                result = parent
+                for step in case["transformations"]:
+                    result = apply_scenario(result, step, case["language"])
+            elif profile := PROFILES.get(case["language"]):
                 (step,) = case["transformations"]
                 result = profile.transform(parent, step)
             else:
                 result = replay(parent, case["transformations"])
-        except (NotApplicable, KeyError, ValueError, IndexError) as error:
+        except (NotApplicable, KeyError, ValueError, IndexError, StopIteration) as error:
             return [Issue("replay", f"the recorded transformations do not apply: {error}")]
         mine = Program.from_case(case)
         if result.files != mine.files:
