@@ -14,6 +14,7 @@ from corpus.pipelines.generate import verify
 LANGUAGES = (
     "go",
     "javascript",
+    "php",
     "python",
     "tsx",
     "typescript",
