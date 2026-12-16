@@ -1,0 +1,20 @@
+name = "interprocedural"
+description = "Values that pass through more than one function."
+
+generator = "scenario"
+language = "python"
+seed = 0
+limit = 600
+derive = 1
+unknown_every = 6
+group_by = "unit"
+shard_units = 20
+flows = [
+    "return-value", "multi-call", "recursion", "dependency-injection", "class-field", "closure",
+    "callback", "sink-function",
+]
+
+[ratios]
+development = 0.6
+regression = 0.2
+evaluation = 0.2

@@ -1,0 +1,16 @@
+name = "evaluation"
+description = "Whole generation families per split, with their derived cases."
+
+generator = "scenario"
+language = "python"
+seed = 0
+limit = 2000
+derive = 2
+unknown_every = 6
+group_by = "family"
+shard_units = 20
+
+[ratios]
+development = 0.6
+regression = 0.2
+evaluation = 0.2

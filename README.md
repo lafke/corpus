@@ -46,6 +46,10 @@ Use `--language go` for net/http, Gin, Echo and command line cases.
 Use `--language php` for Laravel, Symfony and command line cases.
 See [language coverage](docs/languages.md) for suites, counts and limitations.
 
+`--generator scenario` composes input channels, data flows, control flows, hard negatives and
+multi-file layouts. It is the only generator for Java, C#, Kotlin, Ruby and TSX.
+See [the scenario generator and the purpose suites](docs/generation.md#scenario-generator).
+
 ## Commands
 
 | Command | What it does |

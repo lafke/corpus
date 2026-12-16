@@ -1,0 +1,15 @@
+name = "kotlin"
+description = "Contrast pairs of the scenario generator for kotlin."
+
+language = "kotlin"
+seed = 0
+limit = 160
+derive = 2
+unknown_every = 6
+group_by = "unit"
+shard_units = 20
+
+[ratios]
+development = 0.6
+regression = 0.2
+evaluation = 0.2

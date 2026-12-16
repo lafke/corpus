@@ -66,6 +66,58 @@ A suite is a TOML file; `corpus generate --suite default` uses `corpus/suites/de
 | `ratios` | Shares of `development`, `regression` and `evaluation`. |
 | `holdout_ratio` | Share of groups held out. Needs a key file. |
 | `shard_units` | Units per shard. |
+| `generator` | `classic` (default) or `scenario`. Languages that only the latter writes imply it. |
+| `channels`, `flows`, `controls`, `techniques`, `layouts` | Limit an axis of the scenario generator. |
+
+## Scenario generator
+
+`--generator scenario` writes cases from independent parts. It does not change what the classic
+generators write.
+
+| Axis | Values |
+| --- | --- |
+| `channels` | `query`, `path`, `json`, `form`, `header`, `cookie`, `upload`, `env`, `argv`, `stdin`, `websocket` |
+| `flows` | `direct`, local chains, reassignment, return values, several calls, recursion, collections, maps, object properties, class fields, dependency injection, closures, callbacks, asynchronous calls, promises, references, hooks, `sink-function` |
+| `controls` | `straight`, `branch`, `nested-branch`, `switch`, `loop`, `early-return`, `exception`, `short-circuit` |
+| `techniques` | `mitigation` and the hard negatives below |
+| `layouts` | `single` file, `service` (two files), `layered` (handler, service, repository, settings and a dependency manifest) |
+
+Not every value exists everywhere. A dialect defines a channel only where the framework reads
+it, a flow only where the language has the construct, and a weakness only where a fixture can
+state its condition. `corpus list --generator scenario --language go` shows what a language has.
+
+A hard negative is a `safe` member that keeps the dangerous call in sight: the value is
+overwritten, the call is unreachable, the data is trusted or validated, a sanitized value is
+returned, an inner name shadows the input, another element or field is used, the branch is not
+taken, or the call receives a constant. `partial-validation` and `wrong-context` are `vulnerable`
+and `safe` pairs in which a defence is present in both members and only one is enough.
+
+## Purpose suites
+
+| Suite | Selects | Units |
+| --- | --- | --- |
+| `smoke` | A few units over every axis. | 24 |
+| `comprehensive` | All axes. | 4,000 |
+| `hard-negative` | The hard negative techniques. | 600 |
+| `interprocedural` | Flows through more than one function. | 600 |
+| `cross-file` | `service` and `layered` layouts. | 600 |
+| `framework` | Query, JSON and header input of web frameworks. | 600 |
+| `regression` | A fixed selection; the tests pin its Python output. | 120 |
+| `stress` | A large run for measurements. | 20,000 |
+| `evaluation` | Whole generation families per split (`group_by = "family"`). | 2,000 |
+
+They name `python`; `--language` selects another language, and `--language all` writes one
+corpus per language under `--out`. `cross-file` has nothing for `tsx`, whose cases are one
+component. `csharp`, `java`, `kotlin`, `ruby` and `tsx` are also the names of their default
+suites.
+
+```bash
+uv run corpus generate --suite hard-negative --language java --out data/java-hard
+uv run corpus generate --suite smoke --language all --out data/smoke
+```
+
+A scenario family is one language, weakness and technique. With `group_by = "family"`, the
+frameworks, flows and layouts of a family, and every case derived from them, share one split.
 
 ## What is not generated
 

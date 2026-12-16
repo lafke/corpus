@@ -45,6 +45,7 @@ from corpus.validators.corpus import validate_corpus
 
 EXIT_OK, EXIT_CHECK, EXIT_ERROR = 0, 1, 2
 DEFAULT_OUT = "data/corpus"
+EVERY_LANGUAGE = "all"
 
 
 class CliError(Exception):
@@ -92,7 +93,11 @@ def build_parser() -> argparse.ArgumentParser:
     gen = commands.add_parser("generate", help="generate a corpus into a directory")
     gen.add_argument("--out", default=DEFAULT_OUT, help=f"output directory (default {DEFAULT_OUT})")
     gen.add_argument("--suite", default="default", help="built-in suite name or a TOML file")
-    gen.add_argument("--language", choices=list(LANGUAGE_CHOICES), help="language to generate")
+    gen.add_argument(
+        "--language",
+        choices=[*LANGUAGE_CHOICES, EVERY_LANGUAGE],
+        help="language to generate; all writes one corpus per language under --out",
+    )
     gen.add_argument("--generator", choices=GENERATORS, help="generator (default: classic)")
     for axis in AXIS_FILTERS:
         name = axis.removesuffix("s")
@@ -220,6 +225,26 @@ def result_dict(result: RunResult, out_dir: str) -> dict[str, Any]:
 
 
 def cmd_generate(args: argparse.Namespace) -> int:
+    if args.language != EVERY_LANGUAGE:
+        return generate_one(args, None)
+    # One corpus per language, side by side. Every configuration is checked before any run.
+    runs = {}
+    for language in sorted(DIALECTS):
+        one = argparse.Namespace(**vars(args))
+        one.language, one.out = language, str(Path(args.out) / language)
+        build_config(one)
+        runs[language] = one
+    summaries: dict[str, Any] = {}
+    for language, one in runs.items():
+        if not args.json:
+            out(f"# {language}")
+        generate_one(one, summaries if args.json else None)
+    if args.json:
+        emit_json({"languages": summaries})
+    return EXIT_OK
+
+
+def generate_one(args: argparse.Namespace, collect: dict[str, Any] | None) -> int:
     config = build_config(args)
     key = None
     if args.holdout_key_file:
@@ -238,6 +263,9 @@ def cmd_generate(args: argparse.Namespace) -> int:
         progress=progress,
     )
     summary = result_dict(result, args.out)
+    if collect is not None:
+        collect[args.language] = summary
+        return EXIT_OK
     if args.json:
         emit_json(summary)
         return EXIT_OK

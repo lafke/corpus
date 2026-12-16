@@ -1,0 +1,16 @@
+name = "stress"
+description = "A large run for time and memory measurements."
+
+generator = "scenario"
+language = "python"
+seed = 0
+limit = 20000
+derive = 2
+unknown_every = 6
+group_by = "unit"
+shard_units = 20
+
+[ratios]
+development = 0.6
+regression = 0.2
+evaluation = 0.2

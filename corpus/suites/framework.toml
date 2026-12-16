@@ -1,0 +1,17 @@
+name = "framework"
+description = "Values that enter through the request handling of a web framework."
+
+generator = "scenario"
+language = "python"
+seed = 0
+limit = 600
+derive = 1
+unknown_every = 6
+group_by = "unit"
+shard_units = 20
+channels = ["query", "json", "header"]
+
+[ratios]
+development = 0.6
+regression = 0.2
+evaluation = 0.2

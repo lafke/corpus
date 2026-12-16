@@ -1,0 +1,21 @@
+name = "hard-negative"
+description = "Pairs whose safe member looks dangerous, or whose mitigation is not enough."
+
+generator = "scenario"
+language = "python"
+seed = 0
+limit = 600
+derive = 1
+unknown_every = 6
+group_by = "unit"
+shard_units = 20
+techniques = [
+    "overwrite", "unreachable", "trusted-source", "validated-input", "partial-validation",
+    "validated-return", "shadowing", "context-sensitive", "independent-element", "safe-branch",
+    "unrelated-sink", "wrong-context",
+]
+
+[ratios]
+development = 0.6
+regression = 0.2
+evaluation = 0.2

@@ -1,0 +1,16 @@
+name = "smoke"
+description = "A small run over every axis, for a quick check of the pipeline."
+
+generator = "scenario"
+language = "python"
+seed = 0
+limit = 24
+derive = 1
+unknown_every = 6
+group_by = "unit"
+shard_units = 20
+
+[ratios]
+development = 0.6
+regression = 0.2
+evaluation = 0.2

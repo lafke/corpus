@@ -1,0 +1,16 @@
+name = "comprehensive"
+description = "A large sample of every weakness, framework, flow, control and technique."
+
+generator = "scenario"
+language = "python"
+seed = 0
+limit = 4000
+derive = 2
+unknown_every = 6
+group_by = "unit"
+shard_units = 20
+
+[ratios]
+development = 0.6
+regression = 0.2
+evaluation = 0.2
