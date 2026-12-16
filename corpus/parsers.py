@@ -3,9 +3,14 @@
 from collections.abc import Iterator
 from functools import cache
 
+import tree_sitter_c_sharp
 import tree_sitter_go
+import tree_sitter_java
 import tree_sitter_javascript
+import tree_sitter_kotlin
 import tree_sitter_php
+import tree_sitter_python
+import tree_sitter_ruby
 import tree_sitter_typescript
 from tree_sitter import Language, Node, Parser
 
@@ -14,12 +19,19 @@ GRAMMARS = {
     "javascript": (".js", tree_sitter_javascript.language),
     "go": (".go", tree_sitter_go.language),
     "php": (".php", tree_sitter_php.language_php),
+    "tsx": (".tsx", tree_sitter_typescript.language_tsx),
+    "java": (".java", tree_sitter_java.language),
+    "csharp": (".cs", tree_sitter_c_sharp.language),
+    "kotlin": (".kt", tree_sitter_kotlin.language),
+    "ruby": (".rb", tree_sitter_ruby.language),
 }
+#: Python is checked with ``ast``. Its grammar serves only the semantic structure hash.
+SEMANTIC_GRAMMARS = {**GRAMMARS, "python": (".py", tree_sitter_python.language)}
 
 
 @cache
 def grammar(language: str) -> Language:
-    return Language(GRAMMARS[language][1]())
+    return Language(SEMANTIC_GRAMMARS[language][1]())
 
 
 def parse(language: str, source: str) -> Node:
