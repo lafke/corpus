@@ -17,6 +17,7 @@ uv run corpus stats data/routes
 | Python | flask, django, fastapi, none | 89, 78, 22, 79, 601, 918, 95, 502 | 328,960 |
 | TypeScript 5 | express, hono, nextjs, fastify, none | 89, 78, 22, 79, 601, 918, 95 | 792 |
 | JavaScript ES2022 | express, hono, nextjs, fastify, none | 89, 78, 22, 79, 601, 918, 95 | 792 |
+| Go 1.22 | net-http, gin, echo, none | 89, 78, 22, 79, 601, 918 | 528 |
 
 For each added language, each HTTP framework supports every listed weakness.
 The framework-free command line (`none`) omits HTML responses and redirects
@@ -32,6 +33,15 @@ JavaScript uses object destructuring and closures. Both include direct and array
 Pairs compare PostgreSQL binding, argument vectors, an encoded file segment, HTML
 escaping, fixed URL origins or parsing data instead of evaluating code. No native
 object deserializer with a defensible CWE-502 pair is assumed. JSX and TSX are excluded.
+
+## Go
+
+Use `--suite go` and `--framework net-http` for net/http. Gin and Echo use their
+context query APIs. The CLI reads os.Args. Flows include pointers, structs,
+closures and direct assignments. Templates use database/sql with PostgreSQL
+placeholders, os/exec, os.ReadFile, net/http and framework-specific response writers.
+The database handle is supplied by the application. There is no built-in eval,
+and decoding data alone does not establish CWE-502, so both are omitted.
 
 ## Boundaries
 

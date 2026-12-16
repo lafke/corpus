@@ -9,7 +9,7 @@ from corpus.pipelines.generate import verify
 from corpus.validators.realization import structure_issues
 from corpus.validators.syntax import syntax_issues
 
-LANGS = {"typescript": 792, "javascript": 792}
+LANGS = {"typescript": 792, "javascript": 792, "go": 528}
 
 
 @pytest.mark.parametrize("language", LANGS)
@@ -72,3 +72,20 @@ def test_language_cli(language, tmp_path, capsys):
         stats = json.loads(capsys.readouterr().out)
         assert stats["language"] == {language: stats["cases"]}
     assert outputs[0] and outputs[0] == outputs[1]
+
+
+@pytest.mark.parametrize(
+    "framework,source",
+    [
+        ("net-http", "r.URL.Query()"),
+        ("gin", "c.Query("),
+        ("echo", "c.QueryParam("),
+        ("none", "os.Args"),
+    ],
+)
+def test_go_handlers(framework, source):
+    config = RunConfig(language="go", frameworks=(framework,), cwes=("CWE-78",), limit=1, derive=0)
+    cases = unit_cases(config.space().spec_at(0, 1), config.settings(), "development")
+    first, second = [c["files"][0]["content"] for c in cases[:2]]
+    assert source in first and source in second
+    assert '"/bin/sh"' in first and '"/bin/sh"' not in second

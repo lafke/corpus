@@ -1,3 +1,5 @@
-from corpus.generators.native import ecma
+from corpus.generators.native import ecma, go
 
-PROFILES = {profile.language: profile for profile in (ecma.profile(True), ecma.profile(False))}
+PROFILES = {
+    profile.language: profile for profile in (ecma.profile(True), ecma.profile(False), go.PROFILE)
+}

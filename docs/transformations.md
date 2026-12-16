@@ -76,3 +76,4 @@ The carrier never escapes. This changes the data flow while preserving the sourc
 sink, control path and label, including an undetermined origin. Replay rejects other
 parameters or versions. At most two separate children are emitted per parent.
 Node uses an array slot and an object field.
+Go uses a slice slot and a map entry.
