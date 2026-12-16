@@ -269,6 +269,11 @@ def cmd_validate(args: argparse.Namespace) -> int:
     if summary["problems_truncated"]:
         out(f"... more problems; counts by code: {dict(sorted(report.by_code.items()))}")
     out(f"cases {report.total}, valid {report.valid}, rejected {report.rejected}")
+    out(
+        "checks: "
+        + ", ".join(f"{name} {entry['cases']}" for name, entry in report.checks().items())
+        + " (cases with findings)"
+    )
     return EXIT_OK if ok else EXIT_CHECK
 
 

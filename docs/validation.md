@@ -17,6 +17,21 @@ A case records four things that do not imply one another:
 Syntax validity does not show that a case has the intended security property. A case that
 passes every automatic check is still `unreviewed`.
 
+## Checks in a report
+
+A report counts findings under six checks, so that one kind of failure does not hide another.
+`corpus validate --json` gives `findings` and failing `cases` for each, and `human_review` counts
+the recorded review statuses. A review status never changes a check.
+
+| Check | Codes |
+| --- | --- |
+| `syntax` | `syntax` |
+| `structure` | `structure`, `module`, `manifest`, `entrypoint`, `location` |
+| `label_realization` | `label-realization`, `label-feature`, `expected-location` |
+| `replay` | `replay` |
+| `provenance` | `provenance` |
+| `integrity` | every other code |
+
 ## Per-case checks
 
 | Code | Check |
@@ -42,6 +57,22 @@ cases it must not, or the recorded mitigation evidence must be present (paramete
 allow-list lookup, an argument list without a shell, a guard, an escaping call). An `unknown`
 case must have no source location and a value of unresolved origin. The check is independent of
 the generator code that wrote the case.
+
+### Scenario cases
+
+A case of the [scenario generator](generation.md#scenario-generator) records a witness: the
+lines and names that the value passes, from the source to the sink. `validators/scenario.py`
+checks it in three separate ways.
+
+| Code | Check |
+| --- | --- |
+| `label-realization` | Each witness name is on its line, consecutive steps share a line or a name (or a `return` leads to the function that is called), the sink line calls the recorded operation, and a `safe` case has its barrier. It reads only the case. |
+| `module`, `manifest`, `entrypoint` | Local imports name files of the case, the dependency manifest parses, and entrypoints are declared. |
+| `structure` | The case equals a rebuild from its specification. |
+| `provenance` | The recorded template, family and variant identifiers follow from the specification. |
+
+The witness is a textual chain of names. It is not a data-flow analysis: it does not evaluate
+conditions, aliases or library behavior.
 
 ## Corpus checks
 

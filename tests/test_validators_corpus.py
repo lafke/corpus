@@ -183,3 +183,36 @@ def test_the_report_is_json_serializable():
     import json
 
     json.dumps(run(corpus(2)).to_dict())
+
+
+def test_each_check_is_reported_on_its_own():
+    checks = run(corpus()).to_dict()["checks"]
+    assert set(checks) == {
+        "syntax",
+        "structure",
+        "label_realization",
+        "replay",
+        "provenance",
+        "integrity",
+    }
+    assert all(entry == {"findings": 0, "cases": 0} for entry in checks.values())
+
+
+def test_a_finding_counts_against_its_check_only():
+    cases = corpus()
+    broken = copy.deepcopy(cases[0])
+    broken["id"] = broken["id"][:-1] + "0"
+    broken["files"][0]["content"] += "def broken(:\n"
+    checks = run([*cases, finalize_case(broken)]).to_dict()["checks"]
+    assert checks["syntax"]["cases"] == 1
+    assert checks["replay"] == {"findings": 0, "cases": 0}
+
+
+def test_human_review_is_counted_apart_from_the_checks():
+    cases = corpus()
+    report = run(cases).to_dict()
+    assert report["human_review"] == {
+        "unreviewed": len(cases),
+        "human-reviewed": 0,
+        "human-rejected": 0,
+    }

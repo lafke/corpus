@@ -31,6 +31,19 @@ class Problem:
     issue: Issue
 
 
+#: The independent checks of a case and the issue codes of each. Other codes are integrity.
+CHECKS = {
+    "syntax": ("syntax",),
+    "structure": ("structure", "module", "manifest", "entrypoint", "location"),
+    "label_realization": ("label-realization", "label-feature", "expected-location"),
+    "replay": ("replay",),
+    "provenance": ("provenance",),
+    "integrity": (),
+}
+_CHECK_OF = {code: name for name, codes in CHECKS.items() for code in codes}
+REVIEW_STATUSES = ("unreviewed", "human-reviewed", "human-rejected")
+
+
 @dataclass
 class Report:
     """The outcome of validating a corpus. ``problems`` lists at most ``MAX_PROBLEMS`` findings."""
@@ -39,6 +52,19 @@ class Report:
     rejected: int = 0
     by_code: Counter[str] = field(default_factory=Counter)
     problems: list[Problem] = field(default_factory=list)
+    #: Cases with at least one finding, by check.
+    cases_by_check: Counter[str] = field(default_factory=Counter)
+    #: What people recorded. No check sets or changes it.
+    human_review: Counter[str] = field(default_factory=Counter)
+
+    def checks(self) -> dict[str, dict[str, int]]:
+        findings: Counter[str] = Counter()
+        for code, count in self.by_code.items():
+            findings[_CHECK_OF.get(code, "integrity")] += count
+        return {n: {"findings": findings[n], "cases": self.cases_by_check[n]} for n in CHECKS}
+
+    def count_checks(self, issues: list[Issue]) -> None:
+        self.cases_by_check.update({_CHECK_OF.get(i.code, "integrity") for i in issues})
 
     @property
     def valid(self) -> int:
@@ -54,6 +80,8 @@ class Report:
             "valid": self.valid,
             "rejected": self.rejected,
             "by_code": dict(sorted(self.by_code.items())),
+            "checks": self.checks(),
+            "human_review": {s: self.human_review[s] for s in REVIEW_STATUSES},
             "problems": [
                 {"case": p.case_id, "code": p.issue.code, "message": p.issue.message}
                 for p in self.problems
@@ -297,6 +325,7 @@ def validate_corpus(
 
     def record(case_id: str, issues: list[Issue]) -> None:
         report.rejected += 1
+        report.count_checks(issues)
         for issue in issues:
             report.by_code[issue.code] += 1
             if len(report.problems) < max_problems:
@@ -304,10 +333,12 @@ def validate_corpus(
 
     for case in open_cases():
         report.total += 1
+        report.human_review[case.get("review_status")] += 1
         issues = checker.check(case)
         if issues:
             record(str(case.get("id", "?")), issues)
     for problem in checker.unresolved():
+        report.count_checks([problem.issue])
         report.by_code[problem.issue.code] += 1
         if len(report.problems) < max_problems:
             report.problems.append(problem)
