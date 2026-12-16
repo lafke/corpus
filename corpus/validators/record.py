@@ -131,7 +131,7 @@ def case_issues(
     for file in case["files"]:
         issues += secret_issues(file["content"])
     issues += secret_issues(case["description"])
-    issues += hint_issues(case["files"], case["description"])
+    issues += hint_issues(case["files"], case["description"], case["language"])
     if require_verified:
         verification = case["verification"]
         if verification["syntax"] != "passed" or verification["structure"] != "passed":

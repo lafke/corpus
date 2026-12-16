@@ -29,6 +29,7 @@ redefine them here. This file applies them: see [Rules](#rules).
 ## Layout
 
 - `corpus/`: the Python package.
+  - `parsers.py`: local Tree-sitter grammars for TypeScript, JavaScript, Go and PHP.
   - `schema/`: JSON Schemas (`case.schema.json`, `manifest.schema.json`) and helpers.
   - `generators/`: seeded random streams (`rng.py`), the case space (`space.py`, `spec.py`),
     split assignment (`splits.py`), one unit of generation (`unit.py`), `templates/` (one module

@@ -15,6 +15,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from corpus.hashing import BUILTIN_NAMES, defined_names
+from corpus.parsers import GRAMMARS, nodes, parse
 from corpus.validators import Issue
 
 #: Whole words that give the label away.
@@ -48,7 +49,9 @@ def _hit(text: str) -> str | None:
     return None
 
 
-def hint_issues(files: Iterable[Mapping[str, Any]], description: str) -> list[Issue]:
+def hint_issues(
+    files: Iterable[Mapping[str, Any]], description: str, language: str = "python"
+) -> list[Issue]:
     issues: list[Issue] = []
 
     def check(where: str, text: str) -> None:
@@ -62,6 +65,11 @@ def hint_issues(files: Iterable[Mapping[str, Any]], description: str) -> list[Is
         path, content = file["path"], file["content"]
         check(f"path {path}", path)
         try:
+            if language in GRAMMARS:
+                for node in nodes(parse(language, content)):
+                    if node.type.endswith(("identifier", "comment", "name")):
+                        check(f"{node.type} in {path}", node.text.decode())
+                continue
             for token in tokenize.generate_tokens(io.StringIO(content).readline):
                 if token.type == tokenize.COMMENT:
                     check(f"comment in {path}:{token.start[0]}", token.string)

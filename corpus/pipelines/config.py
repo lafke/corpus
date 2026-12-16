@@ -15,7 +15,6 @@ from corpus.generators.templates import CATEGORIES, TEMPLATE_VERSION
 from corpus.generators.transforms.rules import RULES
 from corpus.generators.unit import GENERATOR, LANGUAGE_VERSION, Settings
 from corpus.hashing import canonical_json, sha256_hex
-from corpus.languages import LANGUAGES
 from corpus.schema.case import DEFAULT_LICENSE, SCHEMA_VERSION
 
 SUITES = Path(__file__).resolve().parent.parent / "suites"
@@ -45,8 +44,8 @@ class RunConfig:
     shard_units: int = 20
 
     def __post_init__(self) -> None:
-        if self.language not in LANGUAGES:
-            raise ConfigError(f"unknown language {self.language!r}; known: {', '.join(LANGUAGES)}")
+        if self.language != "python":
+            raise ConfigError(f"unknown language {self.language!r}; known: python")
         if self.limit < 1:
             raise ConfigError("limit must be at least 1")
         if self.shard_units < 1:

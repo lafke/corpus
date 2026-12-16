@@ -15,6 +15,8 @@ import json
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
+from corpus.parsers import GRAMMARS, parse, shape
+
 BUILTIN_NAMES = frozenset(dir(builtins))
 
 
@@ -160,6 +162,13 @@ def structure_hash(files: Sequence[Mapping[str, Any]], entry_files: Sequence[str
     by_path = {f["path"]: f["content"] for f in files}
     ordered = [p for p in entry_files if p in by_path]
     ordered += sorted(p for p in by_path if p not in ordered)
+    for language, (extension, _) in GRAMMARS.items():
+        if ordered and ordered[0].endswith(extension):
+            try:
+                shapes = [shape(parse(language, by_path[path])) for path in ordered]
+            except SyntaxError:
+                return sha256_hex("unparseable\0" + content_hash(files))
+            return sha256_hex(canonical_json([language, shapes]))
     local_modules = {p.rsplit("/", 1)[-1].removesuffix(".py") for p in by_path}
     try:
         trees = [ast.parse(by_path[p]) for p in ordered]

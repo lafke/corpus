@@ -68,3 +68,11 @@ file. A JSONL export is checked against its manifest hashes.
 
 Text by default; `--json` prints a report with counts per code and at most 200 problems, and the
 exit code is 1 when anything is wrong.
+
+## Additional grammars
+
+The locked Tree-sitter bindings parse TypeScript, JavaScript, Go and PHP locally.
+A parse with recovery errors fails. Go needs a package clause and PHP needs an opening
+tag. These checks do not enforce a specific compiler version, resolve imports or type-check.
+Structural hashes retain grammar nodes and operators and ignore identifier spelling,
+comments and literal text. This can merge different API calls with the same shape.

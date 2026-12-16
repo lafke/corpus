@@ -118,3 +118,5 @@ licenses present.
 - The license adds no restriction on use, and none is intended. Keeping evaluation data out of
   training data is a data-governance rule of this project, described in
   [docs/data-governance.md](docs/data-governance.md), not a term of the license.
+
+TypeScript, JavaScript, Go and PHP syntax checks use bundled grammar bindings. See [validation](docs/validation.md).

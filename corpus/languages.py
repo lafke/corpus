@@ -1,8 +1,6 @@
 """Language descriptors.
 
-Only Python is implemented. A language is added by describing its file extensions and a parser
-that checks syntax without executing anything. Other languages named in the roadmap (JavaScript,
-TypeScript, Go, Java, Kotlin, C#, PHP, Ruby) would register here.
+Each parser checks syntax without executing the source.
 """
 
 from __future__ import annotations
@@ -10,6 +8,8 @@ from __future__ import annotations
 import ast
 from collections.abc import Callable
 from dataclasses import dataclass
+
+from corpus.parsers import GRAMMARS, parse
 
 
 @dataclass(frozen=True)
@@ -25,6 +25,14 @@ def _parse_python(source: str, version: str) -> None:
     ast.parse(source, feature_version=(int(major), int(minor or 0)))
 
 
+def _parser(name: str):
+    def check(source: str, version: str) -> None:
+        parse(name, source)
+
+    return check
+
+
 LANGUAGES: dict[str, Language] = {
+    **{name: Language(name, (ext,), _parser(name)) for name, (ext, _) in GRAMMARS.items()},
     "python": Language("python", (".py",), _parse_python),
 }
