@@ -13,6 +13,7 @@ from corpus.pipelines.generate import verify
 
 LANGUAGES = (
     "go",
+    "java",
     "javascript",
     "php",
     "python",
