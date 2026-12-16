@@ -12,6 +12,7 @@ from corpus.generators.unit import Settings, unit_cases
 from corpus.pipelines.generate import verify
 
 LANGUAGES = (
+    "csharp",
     "go",
     "java",
     "javascript",
