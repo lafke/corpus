@@ -32,16 +32,19 @@ class Deduper:
     def _reason(
         self, case: dict[str, Any], content: set[bytes], structure: set[bytes]
     ) -> str | None:
-        if _short(case["content_hash"]) in content:
+        """Why ``case`` repeats the index or the cases kept from the same unit."""
+        files, shape = _short(case["content_hash"]), _short(case["structure_hash"])
+        if files in self.content or files in content:
             return "duplicate-content"
-        if _short(case["structure_hash"]) in structure:
+        if shape in self.structure or shape in structure:
             return "duplicate-structure"
         return None
 
     def admit(self, cases: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], Counter[str]]:
         """Split a unit into the cases to keep and the reasons for the others."""
         rejected: Counter[str] = Counter()
-        content, structure = set(self.content), set(self.structure)
+        content: set[bytes] = set()
+        structure: set[bytes] = set()
         kept: list[dict[str, Any]] = []
         for case in cases:
             reason = self._reason(case, content, structure)
