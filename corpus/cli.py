@@ -24,6 +24,7 @@ from corpus.generators.scenario import DIALECTS
 from corpus.generators.scenario import space as scenario_space
 from corpus.generators.scenario.catalog import CATALOG
 from corpus.generators.scenario.transforms import RULES as SCENARIO_RULES
+from corpus.generators.space import NothingToGenerate
 from corpus.generators.templates import CATEGORIES
 from corpus.generators.transforms.rules import RULES
 from corpus.iac.generate import SuiteExists, write_suite
@@ -260,19 +261,29 @@ def cmd_generate(args: argparse.Namespace) -> int:
     if args.language != EVERY_LANGUAGE:
         return generate_one(args, None)
     # One corpus per language, side by side. Every configuration is checked before any run.
-    runs = {}
+    runs, skipped = {}, []
     for language in sorted(DIALECTS):
         one = argparse.Namespace(**vars(args))
         one.language, one.out = language, str(Path(args.out) / language)
-        build_config(one)
+        try:
+            build_config(one)
+        except ConfigError as error:
+            if not isinstance(error.__cause__, NothingToGenerate):
+                raise
+            skipped.append(language)
+            continue
         runs[language] = one
+    if not runs:
+        raise ConfigError("no language has a case for this selection")
     summaries: dict[str, Any] = {}
     for language, one in runs.items():
         if not args.json:
             out(f"# {language}")
         generate_one(one, summaries if args.json else None)
     if args.json:
-        emit_json({"languages": summaries})
+        emit_json({"languages": summaries, "skipped": skipped})
+    elif skipped:
+        out(f"nothing to generate for: {', '.join(skipped)}")
     return EXIT_OK
 
 

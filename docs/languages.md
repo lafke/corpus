@@ -81,7 +81,7 @@ language's values.
 | Python 3.10 | flask, django, fastapi, websockets, none | 22, 78, 79, 89, 90, 95, 306, 327, 328, 338, 347, 352, 362, 400, 501, 502, 601, 611, 614, 639, 643, 862, 863, 918, 943, 1004, 1333 | 1,643,152 |
 | TypeScript 5 | express, fastify, hono, nextjs, ws, none | as Python | 2,152,576 |
 | JavaScript ES2022 | express, fastify, hono, nextjs, ws, none | as Python | 2,152,576 |
-| TSX 5 | react | 79, 95, 601 | 23,352 |
+| TSX 5 | react | 79, 95, 601 | 13,992 |
 | Go 1.22 | net-http, gin, echo, gorilla, none | 22, 78, 79, 89, 90, 327, 328, 338, 347, 362, 400, 601, 614, 918, 1004 | 974,080 |
 | PHP 8.2 | laravel, symfony, none | 22, 78, 79, 89, 90, 95, 306, 327, 328, 338, 347, 362, 400, 501, 502, 601, 611, 614, 639, 643, 862, 863, 918, 943, 1004, 1333 | 1,096,992 |
 | Java 17 | spring, servlet, none | 22, 78, 79, 89, 90, 327, 328, 338, 362, 400, 501, 502, 601, 611, 614, 643, 918, 1004, 1333 | 845,104 |

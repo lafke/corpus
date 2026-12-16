@@ -115,6 +115,8 @@ class Dialect:
     catch = "} catch (error) {"
     #: The guarded block is a function of its own, so only ``stop`` can leave it.
     guard_is_function = False
+    #: Whether a case can be split into a handler, a service and a repository file.
+    projects = True
     #: A statement that does nothing, where a block may not be empty.
     noop = ""
     true = "true"

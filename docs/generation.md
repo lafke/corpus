@@ -105,12 +105,12 @@ and `safe` pairs in which a defence is present in both members and only one is e
 | `cross-file` | `service` and `layered` layouts. | 600 |
 | `framework` | Query, JSON and header input of web frameworks. | 600 |
 | `regression` | A fixed selection; the tests pin its Python output. | 120 |
-| `stress` | A large run for measurements. | 20,000 |
+| `stress` | A large run for measurements. | 10,000 |
 | `evaluation` | Whole generation families per split (`group_by = "family"`). | 2,000 |
 
 They name `python`; `--language` selects another language, and `--language all` writes one
 corpus per language under `--out`. `cross-file` has nothing for `tsx`, whose cases are one
-component. `csharp`, `java`, `kotlin`, `ruby` and `tsx` are also the names of their default
+component; `--language all` leaves it out and says so. `csharp`, `java`, `kotlin`, `ruby` and `tsx` are also the names of their default
 suites.
 
 ```bash

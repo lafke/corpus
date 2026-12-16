@@ -106,6 +106,8 @@ def build(spec: Spec, role: str, seed: int = 0) -> Program:
         raise ValueError(f"{spec.cwe} does not apply to {spec.language}/{spec.framework}")
     if spec.layout == "layered" and (sink.responds or spec.flow == SINK_FUNCTION):
         raise ValueError("this sink cannot leave the handler")
+    if spec.layout != "single" and not d.projects:
+        raise ValueError(f"{spec.language} cases stay in one file")
     names = _names(d, spec, seed)
     main = Ctx(d, names)
     main.imports.update(framework.imports)

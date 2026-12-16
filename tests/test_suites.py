@@ -21,7 +21,10 @@ PURPOSES = (
     "stress",
     "evaluation",
 )
-FILTERED = [(s, lang) for s in PURPOSES for lang in sorted(DIALECTS)]
+#: TSX renders in one component, so it has no project layouts.
+FILTERED = [
+    (s, lang) for s in PURPOSES for lang in sorted(DIALECTS) if (s, lang) != ("cross-file", "tsx")
+]
 
 
 @pytest.mark.parametrize(("suite", "language"), FILTERED)
@@ -69,3 +72,13 @@ def test_all_languages_are_generated_side_by_side(tmp_path, capsys):
     assert sorted(summary["languages"]) == sorted(DIALECTS)
     assert sorted(p.name for p in out.iterdir()) == sorted(DIALECTS)
     assert main(["validate", str(out / "java")]) == 0
+
+
+def test_a_language_with_nothing_to_select_is_skipped_and_named(tmp_path, capsys):
+    out = tmp_path / "out"
+    arguments = ["generate", "--suite", "cross-file", "--language", "all", "--limit", "2"]
+    assert main([*arguments, "--out", str(out), "--json", "-q"]) == 0
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["skipped"] == ["tsx"]
+    assert sorted(summary["languages"]) == sorted(set(DIALECTS) - {"tsx"})
+    assert not (out / "tsx").exists()

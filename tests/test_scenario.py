@@ -191,3 +191,9 @@ def test_the_members_of_a_pair_never_share_a_structure_hash(language):
         if shapes.get("safe") is not None and shapes["safe"] == shapes.get("vulnerable"):
             same.append(family.decode(0).key)
     assert not same, same[:5]
+
+
+def test_react_cases_stay_in_one_component():
+    """A hook may only be called by a component, so TSX has no service or repository file."""
+    layouts = {layout for family in families("tsx") for _, layout in family.routes}
+    assert layouts == {"single"}

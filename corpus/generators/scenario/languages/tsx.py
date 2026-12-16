@@ -9,6 +9,8 @@ ROUTER = ('import { useParams } from "react-router-dom";',)
 class Tsx(TypeScript):
     language = "tsx"
     extension = ".tsx"
+    # A hook may only be called by a component, so the flows cannot move to another file.
+    projects = False
     asynchronous = ()
     promise = ()
     extra_flows = {

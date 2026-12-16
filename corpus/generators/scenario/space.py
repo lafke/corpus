@@ -105,7 +105,7 @@ def families(language: str, cwe: str, choice: Choice) -> list[Family]:
         if sink is None:
             continue
         layouts = ["single"]
-        if not sink.responds:
+        if d.projects and not sink.responds:
             layouts.append("service")
             if sink.taint:
                 layouts.append("layered")

@@ -25,6 +25,10 @@ class InvalidCombination(ValueError):
     """The request names something that does not exist or cannot be combined."""
 
 
+class NothingToGenerate(InvalidCombination):
+    """Every name is known, but no case has the requested combination."""
+
+
 @dataclass(frozen=True)
 class _Family:
     framework: str
@@ -182,7 +186,7 @@ class CaseSpace:
 
     def _finish(self, cwes: list[str]) -> None:
         if not cwes:
-            raise InvalidCombination("nothing to generate")
+            raise NothingToGenerate("nothing to generate")
         self.cwes = cwes
         self._sizes = [s.size for s in self._spaces]
         self.size = sum(self._sizes)
