@@ -60,6 +60,7 @@ See [the scenario generator and the purpose suites](docs/generation.md#scenario-
 | `corpus export PATH --out DIR` | Write JSONL by split (`--format jsonl`) or a source tree with expectations apart (`--format tree`). |
 | `corpus manifest PATH` | Write `manifest.json` for a corpus directory. |
 | `corpus list` | List weaknesses, frameworks, transformation rules and suites. |
+| `corpus iac generate\|validate` | Write and check the [configuration fixtures](docs/iac.md). |
 
 Useful options of `generate`: `--language`, `--cwe`, `--framework`, `--seed`, `--limit` (units), `--workers`,
 `--out`, `--resume`, `--force`, `--dry-run`, `--suite`, `--verbose`. Add `--json` to any command
@@ -76,6 +77,7 @@ corpus/
   exporters/      JSONL export and manifests
   adapters/       layouts for other tools
   suites/         suite definitions (TOML)
+  iac/            configuration fixtures, apart from the source cases
   cli.py          the corpus command
 tests/            unit, integration and property-based tests
 samples/          a few generated cases, committed for documentation and regression

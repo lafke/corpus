@@ -26,6 +26,8 @@ from corpus.generators.scenario.catalog import CATALOG
 from corpus.generators.scenario.transforms import RULES as SCENARIO_RULES
 from corpus.generators.templates import CATEGORIES
 from corpus.generators.transforms.rules import RULES
+from corpus.iac.generate import SuiteExists, write_suite
+from corpus.iac.validate import suite_issues
 from corpus.pipelines.config import (
     AXIS_FILTERS,
     GENERATORS,
@@ -141,10 +143,40 @@ def build_parser() -> argparse.ArgumentParser:
     man = commands.add_parser("manifest", help="write manifest.json into a corpus directory")
     man.add_argument("path", type=Path)
     common(man)
+
+    iac = commands.add_parser("iac", help="fixtures of infrastructure and configuration files")
+    actions = iac.add_subparsers(dest="action", required=True, metavar="action")
+    write = actions.add_parser("generate", help="write the suite into a new directory")
+    write.add_argument("--out", type=Path, required=True)
+    common(write)
+    check = actions.add_parser("validate", help="check a written suite")
+    check.add_argument("path", type=Path)
+    common(check)
     return parser
 
 
 # ----------------------------------------------------------------------------- commands
+
+
+def cmd_iac(args: argparse.Namespace) -> int:
+    if args.action == "generate":
+        try:
+            manifest = write_suite(args.out)
+        except SuiteExists as error:
+            raise CliError(str(error)) from error
+        if args.json:
+            emit_json(manifest)
+        else:
+            out(f"cases {manifest['cases']}, written to {args.out}")
+        return EXIT_OK
+    issues = suite_issues(args.path)
+    if args.json:
+        emit_json({"problems": [{"code": i.code, "message": i.message} for i in issues]})
+    else:
+        for issue in issues:
+            out(str(issue))
+        out(f"problems {len(issues)}")
+    return EXIT_CHECK if issues else EXIT_OK
 
 
 def cmd_list(args: argparse.Namespace) -> int:
@@ -368,6 +400,7 @@ def cmd_manifest(args: argparse.Namespace) -> int:
 
 
 COMMANDS = {
+    "iac": cmd_iac,
     "list": cmd_list,
     "generate": cmd_generate,
     "validate": cmd_validate,
