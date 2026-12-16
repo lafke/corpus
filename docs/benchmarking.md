@@ -31,6 +31,23 @@ No adapter has been checked against a benchmark runner. Compatibility with Lafke
 with any other runner is not claimed; an adapter for a specific runner would be a module under
 `adapters/` that changes the layout only.
 
+## Data for the measures
+
+Scoring is not done here. The export carries what each measure needs.
+
+| Measure | From |
+| --- | --- |
+| Precision, recall, F1, false positive rate | `status`, `expected_locations` |
+| Contrast pair accuracy | `pair_id` |
+| Transformation consistency | `parent_id` |
+| Completion | the case ids of `index.jsonl` |
+| Coverage by weakness and framework | `cwe`, `category`, `framework` |
+| Coverage by language | `language` in `index.jsonl` |
+
+The loader of Lafke benchmarks (`loadExport`, run from a copy of the repository) accepted tree
+exports of the `comprehensive` suite for all ten languages. Only loading was run, not a tool or
+the scoring. Its pinned corpus still matches the `default` suite byte for byte.
+
 ## What was run against a real tool
 
 `tests/test_integration_lafke.py` and `scripts/observe_lafke.py` hand cases from a tree export to

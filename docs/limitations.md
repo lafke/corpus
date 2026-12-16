@@ -4,13 +4,27 @@ These are known limits of 0.1.0, stated so results are not read for more than th
 
 ## Scope
 
-- **Language coverage.** See [language profiles](languages.md) for supported subsets.
+- **Language coverage.** See [language profiles](languages.md) for supported subsets. The
+  first four sections below describe the classic generators.
 - **Python covers eight weaknesses and four frameworks.** Flask, Django, FastAPI and command line programs;
   the weaknesses are listed in [generation](generation.md). Many real weaknesses are not covered
   (authentication, authorization, cryptography, race conditions, business logic, memory safety,
   and everything that needs configuration or runtime state).
 - **Small programs.** Cases are short and self-contained. They do not model real project layout,
   dependency resolution, build systems, third-party libraries beyond a few imports, or code size.
+
+## Scenario generator
+
+- Files are parsed, not compiled or type-checked. A case may not build: names of third-party
+  libraries are referenced, not installed, and type annotations are not verified.
+- The witness is a chain of names, not a proof of data flow, and nothing shows exploitability.
+- Projects are at most a handler, a service, a repository, a settings file and a dependency
+  manifest. There are no middleware, model or utility files, and no case has two independent
+  inputs.
+- Dependency injection passes a provider as a value. No framework container is used.
+- Several new weaknesses have one form per language, and several are absent from a language.
+- A scenario `evaluation` split keeps a weakness and technique together, not the flows or
+  layouts, which occur in every split.
 
 ## Realism
 

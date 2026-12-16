@@ -1,5 +1,10 @@
 # Language coverage
 
+There are two generators. The classic one writes single-file cases for Python and four further
+languages, described first; its default suites do not change. The
+[scenario generator](generation.md#scenario-generator) covers ten languages and is described at
+the [end](#scenario-generator-coverage).
+
 Choose one language per run. The default suite still generates Python 3.10.
 Each additional language has a suite of the same name with 160 units.
 Use a smaller limit when filtering. Counts below are distinct base pairs before
@@ -64,3 +69,37 @@ Syntax checks use the locked [grammars](validation.md). Structure checks reconst
 the declared template and compare source, locations, features and entrypoints exactly.
 This detects edits but cannot independently prove the template's semantics.
 Statistics use the selected language's available axes. Schema version 1 is unchanged.
+
+## Scenario generator coverage
+
+`csharp`, `java`, `kotlin`, `ruby` and `tsx` exist only here. For the other languages, select it
+with `--generator scenario`. `corpus list --generator scenario --language java` shows a
+language's values.
+
+| Language | Frameworks | CWE numbers | Pairs |
+| --- | --- | --- | ---: |
+| Python 3.10 | flask, django, fastapi, websockets, none | 22, 78, 79, 89, 90, 95, 306, 327, 328, 338, 347, 352, 362, 400, 501, 502, 601, 611, 614, 639, 643, 862, 863, 918, 943, 1004, 1333 | 1,643,152 |
+| TypeScript 5 | express, fastify, hono, nextjs, ws, none | as Python | 2,152,576 |
+| JavaScript ES2022 | express, fastify, hono, nextjs, ws, none | as Python | 2,152,576 |
+| TSX 5 | react | 79, 95, 601 | 23,352 |
+| Go 1.22 | net-http, gin, echo, gorilla, none | 22, 78, 79, 89, 90, 327, 328, 338, 347, 362, 400, 601, 614, 918, 1004 | 974,080 |
+| PHP 8.2 | laravel, symfony, none | 22, 78, 79, 89, 90, 95, 306, 327, 328, 338, 347, 362, 400, 501, 502, 601, 611, 614, 639, 643, 862, 863, 918, 943, 1004, 1333 | 1,096,992 |
+| Java 17 | spring, servlet, none | 22, 78, 79, 89, 90, 327, 328, 338, 362, 400, 501, 502, 601, 611, 614, 643, 918, 1004, 1333 | 845,104 |
+| C# 12 | aspnet, none | 22, 78, 79, 89, 90, 327, 328, 338, 362, 400, 502, 601, 611, 614, 643, 918, 1004, 1333 | 523,440 |
+| Kotlin 2.0 | ktor, spring, none | 22, 78, 79, 89, 90, 327, 328, 338, 362, 400, 502, 601, 614, 643, 918, 1004, 1333 | 771,368 |
+| Ruby 3.3 | rails, sinatra, none | 22, 78, 79, 89, 90, 95, 306, 327, 328, 338, 347, 362, 400, 501, 502, 601, 611, 614, 639, 643, 862, 863, 918, 1004, 1333 | 1,032,664 |
+
+The pair counts are combinations of axes. They are not independent findings, and some
+combinations render the same code and are dropped as duplicates. Not every framework of a
+language has every listed weakness: cookie, session and access control sinks exist only in the
+frameworks that express them.
+
+### Weakness conditions
+
+`corpus/generators/scenario/catalog.py` records, for each weakness, the name from CWE 4.21, the
+condition that a `vulnerable` member satisfies and the limits of the label. Weaknesses that do
+not depend on where a value comes from, such as a weak hash or a cookie without an attribute,
+have `features.taint` set to `false`.
+
+CWE-306, 639, 862 and 863 can describe one unguarded operation. Identical files are kept once,
+so a corpus carries such a file under one of them.

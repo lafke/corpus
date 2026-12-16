@@ -29,9 +29,14 @@ redefine them here. This file applies them: see [Rules](#rules).
 ## Layout
 
 - `corpus/`: the Python package.
-  - `parsers.py`: local Tree-sitter grammars for TypeScript, JavaScript, Go and PHP.
+  - `parsers.py`: local Tree-sitter grammars. `semantics.py`: declared names and the
+    `semantic-1` structure hash.
   - `generators/native/`: single-file language profiles, paired sinks and transformations.
     `validators/native.py` reconstructs these cases. Use `corpus list --language typescript`.
+  - `generators/scenario/`: the composable generator. A language is a module in `languages/`,
+    extra sinks are a module in `weaknesses/`, and `catalog.py` states each weakness.
+    `validators/scenario.py` checks its cases.
+  - `iac/`: configuration fixtures, a corpus of their own (`corpus iac`).
   - `schema/`: JSON Schemas (`case.schema.json`, `manifest.schema.json`) and helpers.
   - `generators/`: seeded random streams (`rng.py`), the case space (`space.py`, `spec.py`),
     split assignment (`splits.py`), one unit of generation (`unit.py`), `templates/` (one module
@@ -48,7 +53,7 @@ redefine them here. This file applies them: see [Rules](#rules).
 - `tests/`: unit, integration and property-based tests.
 - `samples/`: a few generated cases and the suite that makes them, committed for documentation
   and regression. Nothing else generated is committed.
-- `scripts/`: `smoke.sh`, `update-samples.sh` and `observe_lafke.py`. `docs/`: design and data
+- `scripts/`: `smoke.sh`, `update-samples.sh`, `bench_dedupe.py` and `observe_lafke.py`. `docs/`: design and data
   documentation.
 - `data/`: generated corpora. Ignored by Git.
 
@@ -61,12 +66,16 @@ uv sync --locked
 uv run ruff format --check
 uv run ruff check
 uv run pytest
+uv run python scripts/bench_dedupe.py   # when the duplicate index changed
 bash scripts/smoke.sh   # when generation, export or the CLI changed
 bash scripts/update-samples.sh   # when an intended generator change moves samples/cases.jsonl
 ```
 
 Tests marked `integration` use the real `lafke` CLI and engine and are skipped when they are not
 installed. Say so in your report when you could not run them.
+
+`tests/test_compatibility.py` pins the output of the existing suites. Lafke benchmarks pins
+`default`: change a pin only for an intended change, and say so.
 
 ## Rules
 

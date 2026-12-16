@@ -22,6 +22,10 @@ static analysis and vulnerability detection tools. They are not training data.
 | Splits | `development`, `regression`, `evaluation` (60/20/20 of units); `holdout` only with a private key |
 | License | Apache-2.0; see [LICENSE](LICENSE) |
 
+The opt-in [scenario generator](docs/generation.md#scenario-generator) covers ten languages and
+[more weaknesses](docs/languages.md#scenario-generator-coverage). Its cases are not part of the
+numbers above. [Configuration fixtures](docs/iac.md) are a separate corpus of 46 cases.
+
 ## Intended use
 
 Measuring how well a static analysis tool finds, and does not report, a weakness in small
