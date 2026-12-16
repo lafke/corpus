@@ -19,6 +19,7 @@ LANGUAGES = (
     "kotlin",
     "php",
     "python",
+    "ruby",
     "tsx",
     "typescript",
 )
