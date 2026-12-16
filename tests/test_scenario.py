@@ -14,6 +14,7 @@ from corpus.pipelines.generate import verify
 LANGUAGES = (
     "javascript",
     "python",
+    "tsx",
     "typescript",
 )
 SETTINGS = Settings(seed=3, unknown_every=1)
