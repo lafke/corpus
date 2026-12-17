@@ -79,16 +79,16 @@ language's values.
 
 | Language | Frameworks | CWE numbers | Pairs |
 | --- | --- | --- | ---: |
-| Python 3.10 | flask, django, fastapi, websockets, none | 22, 78, 79, 89, 90, 95, 306, 327, 328, 338, 347, 352, 362, 400, 501, 502, 601, 611, 614, 639, 643, 862, 863, 918, 943, 1004, 1333 | 1,643,152 |
-| TypeScript 5 | express, fastify, hono, nextjs, ws, none | as Python | 2,152,576 |
-| JavaScript ES2022 | express, fastify, hono, nextjs, ws, none | as Python | 2,152,576 |
-| TSX 5 | react | 79, 95, 601 | 13,992 |
-| Go 1.22 | net-http, gin, echo, gorilla, none | 22, 78, 79, 89, 90, 327, 328, 338, 347, 362, 400, 601, 614, 918, 1004 | 974,080 |
-| PHP 8.2 | laravel, symfony, none | 22, 78, 79, 89, 90, 95, 306, 327, 328, 338, 347, 362, 400, 501, 502, 601, 611, 614, 639, 643, 862, 863, 918, 943, 1004, 1333 | 1,096,992 |
-| Java 17 | spring, servlet, none | 22, 78, 79, 89, 90, 327, 328, 338, 362, 400, 501, 502, 601, 611, 614, 643, 918, 1004, 1333 | 845,104 |
-| C# 12 | aspnet, none | 22, 78, 79, 89, 90, 327, 328, 338, 362, 400, 502, 601, 611, 614, 643, 918, 1004, 1333 | 523,440 |
-| Kotlin 2.0 | ktor, spring, none | 22, 78, 79, 89, 90, 327, 328, 338, 362, 400, 502, 601, 614, 643, 918, 1004, 1333 | 771,368 |
-| Ruby 3.3 | rails, sinatra, none | 22, 78, 79, 89, 90, 95, 306, 327, 328, 338, 347, 362, 400, 501, 502, 601, 611, 614, 639, 643, 862, 863, 918, 1004, 1333 | 1,032,664 |
+| Python 3.10 | flask, django, fastapi, websockets, none | 22, 78, 79, 89, 90, 95, 306, 327, 328, 338, 347, 352, 362, 400, 501, 502, 601, 611, 614, 639, 643, 862, 863, 918, 943, 1004, 1333 | 2,709,024 |
+| TypeScript 5 | express, fastify, hono, nextjs, ws, none | as Python | 3,567,544 |
+| JavaScript ES2022 | express, fastify, hono, nextjs, ws, none | as Python | 3,567,544 |
+| TSX 5 | react | 79, 95, 601 | 15,744 |
+| Go 1.22 | net-http, gin, echo, gorilla, none | 22, 78, 79, 89, 90, 327, 328, 338, 347, 362, 400, 601, 614, 918, 1004 | 1,282,520 |
+| PHP 8.2 | laravel, symfony, none | 22, 78, 79, 89, 90, 95, 306, 327, 328, 338, 347, 362, 501, 502, 601, 611, 614, 639, 643, 862, 863, 918, 943, 1004 | 1,257,856 |
+| Java 17 | spring, servlet, none | 22, 78, 79, 89, 90, 306, 327, 328, 338, 352, 362, 400, 501, 502, 601, 611, 614, 639, 643, 862, 863, 918, 1004 | 1,050,120 |
+| C# 12 | aspnet, none | 22, 78, 79, 89, 90, 306, 327, 328, 338, 362, 400, 502, 601, 611, 614, 639, 643, 862, 863, 918, 1004, 1333 | 717,120 |
+| Kotlin 2.0 | ktor, spring, none | 22, 78, 79, 89, 90, 327, 328, 338, 362, 400, 502, 601, 614, 643, 918, 1004 | 939,064 |
+| Ruby 3.3 | rails, sinatra, none | 22, 78, 79, 89, 90, 95, 306, 327, 328, 338, 347, 362, 400, 501, 502, 601, 611, 614, 639, 643, 862, 863, 918, 1004 | 1,273,360 |
 
 The pair counts are combinations of axes. They are not independent findings, and some
 combinations render the same code and are dropped as duplicates. Not every framework of a
@@ -102,5 +102,17 @@ condition that a `vulnerable` member satisfies and the limits of the label. Weak
 not depend on where a value comes from, such as a weak hash or a cookie without an attribute,
 have `features.taint` set to `false`.
 
-CWE-306, 639, 862 and 863 can describe one unguarded operation. Identical files are kept once,
-so a corpus carries such a file under one of them.
+CWE-306, 639, 862 and 863 can describe one unguarded operation. Each has its own program: the
+file names the check that decides the weakness (an authentication check, an owner comparison, a
+role check), so the four do not render the same code. Content and structure hashes are scoped by
+weakness, so a file that two weaknesses did share would be kept once under each. A sample of
+17,509 generated cases held no program under two weaknesses. CWE-614 and CWE-1004 can describe
+one cookie. They share a split group, so that program never lies in two splits.
+
+### Weaknesses a language does not receive
+
+| Weakness | Languages | Reason |
+| --- | --- | --- |
+| CWE-306, 639, 862, 863, 352 | Go, Kotlin | Go has no framework-independent way to read an authenticated principal in static code, and the Kotlin frameworks here (ktor, spring) express it through plugins or annotations that a fixture cannot show as the decisive line. No case is added until a static fixture can state the answer. |
+| CWE-1333 | Java, Kotlin, Ruby, PHP, Go | The runtime prevents the weakness (see `EXCLUDED` in `catalog.py`). |
+| CWE-400 | PHP | `memory_limit` ends a request that allocates too much. |
