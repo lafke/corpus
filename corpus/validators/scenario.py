@@ -1,7 +1,10 @@
 """Checks of a scenario case. Each has its own issue code and can fail alone.
 
 ``label-realization`` reads only the case and its parse trees: it follows the recorded witness,
-the chain of names the value takes, and does not rebuild anything from the generator.
+the chain of names the value takes, and does not rebuild anything from the generator. ``reading``
+(``validators/reading.py``) does not use the witness either: it reads the trees again and finds
+the flow, the dead branches and the neutral forms itself. ``scope`` (``validators/static.py``)
+finds programs that parse and still cannot run.
 ``structure`` rebuilds the case from its specification. ``provenance`` checks the identifiers
 derived from that specification. None of them proves the security property.
 """
@@ -22,6 +25,8 @@ from corpus.generators.spec import Spec
 from corpus.parsers import SEMANTIC_GRAMMARS, nodes, parse
 from corpus.semantics import declared_names
 from corpus.validators import Issue
+from corpus.validators.reading import reading_issues
+from corpus.validators.static import static_issues
 
 LOCAL_IMPORTS = (
     re.compile(r'from "\./([\w-]+)(?:\.js)?"'),
@@ -210,6 +215,9 @@ def scenario_issues(case: dict[str, Any]) -> list[Issue]:
         }
         issues = _provenance_issues(case, spec) + _project_issues(case, roots)
         issues += _witness_issues(case, roots)
+        for path, root in roots.items():
+            issues += static_issues(language, path, root)
+        issues += reading_issues(case)
     except SyntaxError:
         return []  # reported by the syntax validator
     except (KeyError, ValueError, TypeError, IndexError) as error:

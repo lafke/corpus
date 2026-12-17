@@ -74,6 +74,37 @@ checks it in three separate ways.
 The witness is a textual chain of names. It is not a data-flow analysis: it does not evaluate
 conditions, aliases or library behavior.
 
+### Independent reading of scenario cases
+
+The witness is what the generator recorded, so agreement with it proves little. `validators/reading.py`
+reads the files again without the witness, the technique tables or the sink tables, using only the
+Tree-sitter parse and a fixed vocabulary of input and neutralizer names. It is a may-analysis: it
+follows assignments, calls into functions of the case, returns, loops and containers, and it
+never evaluates a condition except to see that a branch is a constant.
+
+| Verdict | Meaning |
+| --- | --- |
+| `contradicted` | The reader can show that the label cannot hold. The case is rejected with code `reading`. |
+| `confirmed` | The reader shows what the label says: for `vulnerable`, input reaches the sink in a dangerous form; for `safe`, the sink uses a form the weakness does not allow; for `unknown`, the provider is called and no input is read. |
+| `unconfirmed` | The case is outside what the reader decides. This is not a finding. |
+
+A contradiction is one of: the recorded sink call is missing; the source line does not read input,
+or an `unknown` case reads input or does not call its opaque provider; a `vulnerable` case whose
+sink is in dead code, whose value does not reach the sink, whose sink argument has a neutral
+form, or whose allow-list guard exits before the sink; a `safe` case that uses a mitigation,
+wrong-context or decoy-sink technique but whose sink uses a dangerous form.
+
+What the reader does not decide, and reports as `unconfirmed`: a weakness without a reading rule;
+a `safe` case whose barrier the reader cannot show; a case whose label depends on a runtime check
+and not on the value (for example an unauthenticated route). Those labels rest on the weakness
+definition in `catalog.py` and on the construction of the case, not on this reader.
+
+`corpus validate --json` counts the verdicts under `reading`: `confirmed`, `unconfirmed`,
+`contradicted` and `not_read` (a case of the classic generator). `validators/static.py` adds
+checks that a compiler would make for generated code, without compiling it: `await` outside an
+async function, unused locals in Go, member access on a primitive in Java, and a captured local
+that is reassigned in Java.
+
 ## Corpus checks
 
 | Code | Check |

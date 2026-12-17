@@ -20,6 +20,7 @@ from corpus.generators.transforms.chain import replay
 from corpus.hashing import scoped_hash
 from corpus.schema.case import DEFAULT_LICENSE
 from corpus.validators import Issue
+from corpus.validators.reading import reading_verdict
 from corpus.validators.realization import structure_issues
 from corpus.validators.record import case_issues
 
@@ -35,14 +36,16 @@ class Problem:
 #: The independent checks of a case and the issue codes of each. Other codes are integrity.
 CHECKS = {
     "syntax": ("syntax",),
-    "structure": ("structure", "module", "manifest", "entrypoint", "location"),
-    "label_realization": ("label-realization", "label-feature", "expected-location"),
+    "structure": ("structure", "module", "manifest", "entrypoint", "location", "scope"),
+    "label_realization": ("label-realization", "label-feature", "expected-location", "reading"),
     "replay": ("replay",),
     "provenance": ("provenance",),
     "integrity": (),
 }
 _CHECK_OF = {code: name for name, codes in CHECKS.items() for code in codes}
 REVIEW_STATUSES = ("unreviewed", "human-reviewed", "human-rejected")
+#: What the independent reader says of a case; ``not_read`` is a case it does not apply to.
+READING_VERDICTS = ("confirmed", "unconfirmed", "contradicted", "not_read")
 
 
 @dataclass
@@ -55,6 +58,8 @@ class Report:
     problems: list[Problem] = field(default_factory=list)
     #: Cases with at least one finding, by check.
     cases_by_check: Counter[str] = field(default_factory=Counter)
+    #: How far the independent reading of scenario cases confirmed their labels.
+    reading: Counter[str] = field(default_factory=Counter)
     #: What people recorded. No check sets or changes it.
     human_review: Counter[str] = field(default_factory=Counter)
 
@@ -83,6 +88,7 @@ class Report:
             "by_code": dict(sorted(self.by_code.items())),
             "checks": self.checks(),
             "human_review": {s: self.human_review[s] for s in REVIEW_STATUSES},
+            "reading": {k: self.reading[k] for k in READING_VERDICTS},
             "problems": [
                 {"case": p.case_id, "code": p.issue.code, "message": p.issue.message}
                 for p in self.problems
@@ -340,6 +346,7 @@ def validate_corpus(
     for case in open_cases():
         report.total += 1
         report.human_review[case.get("review_status")] += 1
+        report.reading[reading_verdict(case)] += 1
         issues = checker.check(case)
         if issues:
             record(str(case.get("id", "?")), issues)

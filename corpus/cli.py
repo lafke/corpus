@@ -345,6 +345,7 @@ def cmd_validate(args: argparse.Namespace) -> int:
         + ", ".join(f"{name} {entry['cases']}" for name, entry in report.checks().items())
         + " (cases with findings)"
     )
+    out("reading: " + ", ".join(f"{name} {count}" for name, count in report.reading.items()))
     return EXIT_OK if ok else EXIT_CHECK
 
 
