@@ -116,6 +116,7 @@ def build(spec: Spec, role: str, seed: int = 0) -> Program:
     raw = names["raw"]
 
     channel = None if role == "unknown" else framework.channels[spec.channel]
+    route = ((channel and channel.route) or framework.route).replace("%raw%", raw)
     body: list[Line] = []
     params = ""
     if channel is None:
@@ -248,7 +249,12 @@ def build(spec: Spec, role: str, seed: int = 0) -> Program:
             "decls": _join(ctx.decls),
             "body": file_body,
         }
-        texts = {"params": signature, "module": name, "package": framework.package}
+        texts = {
+            "params": signature,
+            "module": name,
+            "package": framework.package,
+            "route": route,
+        }
         rendered = file.render(d, blocks, texts)
         if signature and in_signature:
             rendered = [

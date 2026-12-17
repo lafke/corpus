@@ -97,16 +97,16 @@ _KTOR = Framework(
 )
 
 
-def _annotated(annotation: str) -> Channel:
-    return Channel(param=annotation + " {raw}: String")
+def _annotated(annotation: str, route: str = "") -> Channel:
+    return Channel(param=annotation + " {raw}: String", route=route)
 
 
 _SPRING = Framework(
     "{imports}\n\n@RestController\nclass Handler {\n    {decls}\n\n"
-    '    @RequestMapping("/items")\n    fun handle({params}): Any {\n        {body}\n    }\n}\n',
+    '    @RequestMapping("{route}")\n    fun handle({params}): Any {\n        {body}\n    }\n}\n',
     {
         "query": _annotated('@RequestParam("term")'),
-        "path": _annotated('@PathVariable("term")'),
+        "path": _annotated('@PathVariable("term")', "/items/{term}"),
         "header": _annotated('@RequestHeader("X-Term")'),
         "cookie": _annotated('@CookieValue("term")'),
         "form": _annotated('@ModelAttribute("field")'),

@@ -40,6 +40,9 @@ class Channel:
     imports: tuple[str, ...] = ()
     #: Statements needed before ``read``, such as decoding the body.
     before: tuple[str, ...] = ()
+    #: The route this channel needs, where it differs from the framework's; ``%raw%`` is the name
+    #: of the input variable. A path value is only set when the route declares it.
+    route: str = ""
 
 
 @dataclass(frozen=True)
@@ -83,6 +86,8 @@ class Framework:
     sinks: dict[str, Sink] = field(default_factory=dict)
     dependency: str = ""
     package: str = ""
+    #: The route of the entry, written for ``{route}`` in the template.
+    route: str = "/items"
 
 
 def _broken(body: Sequence[Line]) -> list[Line]:

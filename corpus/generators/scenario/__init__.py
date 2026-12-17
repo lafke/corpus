@@ -14,7 +14,7 @@ from dataclasses import replace
 from corpus.generators.scenario import languages, weaknesses
 from corpus.generators.scenario.model import Dialect, Framework, Sink
 
-SCENARIO_VERSION = 1
+SCENARIO_VERSION = 2
 
 
 def _modules(package):

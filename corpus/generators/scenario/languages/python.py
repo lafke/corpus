@@ -82,7 +82,7 @@ def _flask() -> Framework:
     request = ("from flask import request",)
     channels = {
         "query": Channel(ARGS.format("args"), imports=request),
-        "path": Channel('request.view_args.get("term", "")', imports=request),
+        "path": Channel(param="{raw}", route="/items/<%raw%>"),
         "json": Channel('str(request.get_json().get("term", ""))', imports=request),
         "form": Channel(ARGS.format("form"), imports=request),
         "header": Channel('request.headers.get("X-Term", "")', imports=request),
@@ -90,7 +90,7 @@ def _flask() -> Framework:
         "upload": Channel('request.files["upload"].filename', imports=request),
     }
     return Framework(
-        _routed("Flask(__name__)", '@app.route("/items", methods=["GET", "POST"])'),
+        _routed("Flask(__name__)", '@app.route("{route}", methods=["GET", "POST"])'),
         channels,
         reject='return "missing", 400',
         done='return "ok"',
@@ -125,8 +125,13 @@ def _django() -> Framework:
 
 def _fastapi() -> Framework:
     def declared(marker: str) -> Channel:
+        # A path parameter is required: FastAPI refuses a default on it.
+        default = "" if marker == "Path" else '""'
+        route = "/items/{%raw%}" if marker == "Path" else ""
         return Channel(
-            param="{raw}: str = " + marker + '("")', imports=(f"from fastapi import {marker}",)
+            param="{raw}: str = " + marker + "(" + default + ")",
+            imports=(f"from fastapi import {marker}",),
+            route=route,
         )
 
     channels = {
@@ -141,7 +146,7 @@ def _fastapi() -> Framework:
         ),
     }
     return Framework(
-        _routed("FastAPI()", '@app.post("/items")'),
+        _routed("FastAPI()", '@app.post("{route}")'),
         channels,
         reject='return "missing"',
         done='return "ok"',

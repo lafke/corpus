@@ -88,10 +88,10 @@ def _requires(*names: str) -> tuple[str, ...]:
     return tuple(f'require "{name}"' for name in names)
 
 
-def _channels(upload: str) -> dict[str, Channel]:
+def _channels(upload: str, route: str = "") -> dict[str, Channel]:
     return {
         "query": Channel("params[:term].to_s"),
-        "path": Channel("params[:id].to_s"),
+        "path": Channel("params[:id].to_s", route=route),
         "form": Channel("params[:field].to_s"),
         "json": Channel('JSON.parse(request.body.read)["term"].to_s', imports=_requires("json")),
         "header": Channel('request.env["HTTP_X_TERM"].to_s'),
@@ -112,8 +112,8 @@ _RAILS = Framework(
 )
 _SINATRA = Framework(
     "{imports}\n\nclass Handler < Sinatra::Base\n  {decls}\n\n  def handle\n    {body}\n  end\n\n"
-    '  post("/items") { handle }\nend\n',
-    _channels("params[:upload][:filename]"),
+    '  post("{route}") { handle }\nend\n',
+    _channels("params[:upload][:filename]", "/items/:id"),
     imports=_requires("sinatra/base"),
     reject="return halt(400)",
     done='"ok"',

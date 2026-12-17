@@ -80,21 +80,23 @@ def _class(annotations: str, head: str, method: str) -> str:
 
 
 def _annotated(
-    annotation: str, package: str = "org.springframework.web.bind.annotation"
+    annotation: str, route: str = "", package: str = "org.springframework.web.bind.annotation"
 ) -> Channel:
     name = annotation.split("(")[0].lstrip("@")
-    return Channel(param=annotation + " String {raw}", imports=(f"import {package}.{name};",))
+    return Channel(
+        param=annotation + " String {raw}", imports=(f"import {package}.{name};",), route=route
+    )
 
 
 _SPRING = Framework(
     _class(
         "@RestController\n",
         "Handler",
-        '@RequestMapping("/items")\n    Object handle({params})',
+        '@RequestMapping("{route}")\n    Object handle({params})',
     ),
     {
         "query": _annotated('@RequestParam("term")'),
-        "path": _annotated('@PathVariable("term")'),
+        "path": _annotated('@PathVariable("term")', "/items/{term}"),
         "header": _annotated('@RequestHeader("X-Term")'),
         "cookie": _annotated('@CookieValue("term")'),
         "form": _annotated('@ModelAttribute("field")'),
