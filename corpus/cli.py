@@ -27,6 +27,8 @@ from corpus.generators.scenario.transforms import RULES as SCENARIO_RULES
 from corpus.generators.space import NothingToGenerate
 from corpus.generators.templates import CATEGORIES
 from corpus.generators.transforms.rules import RULES
+from corpus.iac.export import export_issues
+from corpus.iac.export import export_tree as export_iac_tree
 from corpus.iac.generate import SuiteExists, write_suite
 from corpus.iac.validate import suite_issues
 from corpus.pipelines.config import (
@@ -150,7 +152,10 @@ def build_parser() -> argparse.ArgumentParser:
     write = actions.add_parser("generate", help="write the suite into a new directory")
     write.add_argument("--out", type=Path, required=True)
     common(write)
-    check = actions.add_parser("validate", help="check a written suite")
+    tree = actions.add_parser("export", help="write the suite as a tree with expectations apart")
+    tree.add_argument("--out", type=Path, required=True)
+    common(tree)
+    check = actions.add_parser("validate", help="check a written suite or tree export")
     check.add_argument("path", type=Path)
     common(check)
     return parser
@@ -170,7 +175,21 @@ def cmd_iac(args: argparse.Namespace) -> int:
         else:
             out(f"cases {manifest['cases']}, written to {args.out}")
         return EXIT_OK
-    issues = suite_issues(args.path)
+    if args.action == "export":
+        try:
+            manifest = export_iac_tree(args.out)
+        except FileExistsError as error:
+            raise CliError(str(error)) from error
+        if args.json:
+            emit_json(manifest)
+        else:
+            counts = manifest["counts"]
+            out(
+                f"cases {counts['cases']}, digest {manifest['files_digest']}, written to {args.out}"
+            )
+        return EXIT_OK
+    is_export = (args.path / "index.jsonl").exists()
+    issues = export_issues(args.path) if is_export else suite_issues(args.path)
     if args.json:
         emit_json({"problems": [{"code": i.code, "message": i.message} for i in issues]})
     else:

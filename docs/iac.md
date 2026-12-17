@@ -6,7 +6,8 @@ never contain it. Nothing is applied, built or run.
 
 ```bash
 uv run corpus iac generate --out data/iac     # cases.jsonl and manifest.json
-uv run corpus iac validate data/iac
+uv run corpus iac export --out data/iac-tree  # a tree with the expectations apart
+uv run corpus iac validate data/iac           # a suite or a tree export
 ```
 
 ## Rules
@@ -47,4 +48,27 @@ analysis tool, and no label comes from it.
 
 - Dockerfiles are read by instruction; `RUN` commands are not interpreted.
 - Schemas of Compose, Kubernetes, Terraform providers and Actions are not validated.
-- There is one file per case, and no tree export or benchmark adapter yet.
+- There is one file per case, and no benchmark adapter.
+
+## Tree export
+
+`corpus iac export` writes the cases in the shape of the source tree export (see
+[benchmarking](benchmarking.md)): `cases/<id>/<file paths>`, `index.jsonl` (id, format, files),
+`expectations.jsonl` and `manifest.json`. The output is deterministic: the same catalog gives the
+same bytes, and `manifest.json` records `files_digest`, the sha256 over one line per file as
+Lafke benchmarks computes it for a source export. `tests/test_iac_export.py` pins that digest, so
+that a change of the catalog is a visible change of the pin.
+
+| Status | Expected locations |
+| --- | --- |
+| `vulnerable` | One, `setting`: the line of the setting that makes the rule hold. |
+| `safe` | One `scope-N` for each file, covering all of it: the rule's weakness is nowhere in the files. |
+| `unknown` | None. |
+
+`corpus iac validate DIR` on an export checks every file against the manifest, finds files that
+the manifest does not list, and reads each case again with the reader of its rule.
+
+The ids are `iac-` ids and the manifest is of kind `iac-export`. A copy of the loader of Lafke
+benchmarks refuses the directory (`manifest_version 0 is not supported`). So the export is not
+claimed to work with any runner; it fixes a layout and its hashes so that an adapter can be
+written and checked.
