@@ -2,7 +2,9 @@
 
 Layouts: ``single`` keeps everything in the handler file; ``service`` moves the data flow into a
 service file; ``layered`` adds a repository that holds the sink, a route table, a configuration
-file and a dependency manifest.
+file and a dependency manifest; ``pipeline`` is ``layered`` with a middleware file that the value
+passes before the service, so that it crosses three files between the source and the sink. The
+middleware file is a stage of the call chain. It is not registered with the framework.
 """
 
 from __future__ import annotations
@@ -20,7 +22,9 @@ from corpus.generators.scenario.techniques import TECHNIQUES, Place
 from corpus.generators.scenario.unknowns import GATES, HELPER, PROVIDER, reasons_of
 from corpus.generators.spec import Spec
 
-LAYOUTS = ("single", "service", "layered")
+LAYOUTS = ("single", "service", "layered", "pipeline")
+#: Layouts in which a repository holds the sink.
+HOLDS_SINK = ("layered", "pipeline")
 ROLES = ("vulnerable", "safe", "unknown")
 
 
@@ -109,7 +113,7 @@ def build(spec: Spec, role: str, seed: int = 0, reason: str = "") -> Program:
     sink = sink_for(d, framework, spec.cwe)
     if sink is None:
         raise ValueError(f"{spec.cwe} does not apply to {spec.language}/{spec.framework}")
-    if spec.layout == "layered" and (sink.responds or spec.flow == SINK_FUNCTION):
+    if spec.layout in HOLDS_SINK and (sink.responds or spec.flow == SINK_FUNCTION):
         raise ValueError("this sink cannot leave the handler")
     if spec.layout != "single" and not d.projects:
         raise ValueError(f"{spec.language} cases stay in one file")
@@ -141,6 +145,34 @@ def build(spec: Spec, role: str, seed: int = 0, reason: str = "") -> Program:
     in_signature = channel is not None and not channel.read
     source_hops = main.hop(raw) if in_signature else ()
 
+    middleware = Ctx(d, names, hops=0)
+    carrier = raw
+    if spec.layout == "pipeline":
+        forward_fn = d.fn("forward_entry")
+        forward_param = d.var("carried_text")
+        forwarded = d.var("forwarded_entry")
+        crossing_in = main.hop(raw, forward_fn)
+        middleware.hops = main.hops
+        inside_in = middleware.hop(forward_fn, forward_param)
+        handed = line(fill(d.ret, e=forward_param), *middleware.hop(forward_param))
+        block = d.function(forward_fn, d.parameters(forward_param), [handed])
+        block[0] = Line(d.module_prefix + block[0].text, 0, block[0].tags + inside_in)
+        middleware.decls.append(block)
+        main.hops = middleware.hops
+        call = fill(d.module_call, m=d.type_name("middleware"), f=forward_fn, args=raw)
+        body.append(
+            line(fill(d.decl, n=forwarded, e=call), *crossing_in, *main.hop(forward_fn, forwarded))
+        )
+        if d.module_import:
+            main.imports.add(
+                fill(
+                    d.module_import,
+                    m=d.file(d.module_name("middleware"))[: -len(d.extension)],
+                    f=forward_fn,
+                )
+            )
+        carrier = forwarded
+
     service = Ctx(d, names, hops=0, asynchronous=framework.asynchronous)
     repository = Ctx(d, names, hops=0)
     files: list[tuple[_File, Ctx, list[Line], str]] = []
@@ -158,7 +190,7 @@ def build(spec: Spec, role: str, seed: int = 0, reason: str = "") -> Program:
         start = value
         if modules:
             main.hops = flow_ctx.hops
-            crossing = main.hop(raw, entry_fn)
+            crossing = main.hop(carrier, entry_fn)
             flow_ctx.hops = main.hops
             inside = flow_ctx.hop(entry_fn, start)
         moved, value = run_flow(flow_ctx, spec.flow, value)
@@ -211,12 +243,12 @@ def build(spec: Spec, role: str, seed: int = 0, reason: str = "") -> Program:
                 )
             )
         result = d.var("service_entry")
-        call = fill(d.module_call, m=d.type_name("service"), f=entry_fn, args=raw)
+        call = fill(d.module_call, m=d.type_name("service"), f=entry_fn, args=carrier)
         if awaits:
             call = fill(d.await_call, e=call)
         body.append(line(fill(d.decl, n=result, e=call), *crossing, *main.hop(entry_fn, result)))
         value = result
-        if spec.layout == "layered":
+        if spec.layout in HOLDS_SINK:
             store_fn = d.fn("load_entry")
             store_param = d.var("lookup_key")
             call = fill(d.module_call, m=d.type_name("repository"), f=store_fn, args=value)
@@ -254,7 +286,9 @@ def build(spec: Spec, role: str, seed: int = 0, reason: str = "") -> Program:
     files.append((_File(entry_path, framework.template), main, body, params))
     if modules:
         files.append((_File(d.file(d.module_name("service")), d.module), service, [], ""))
-    if spec.layout == "layered":
+    if spec.layout == "pipeline":
+        files.append((_File(d.file(d.module_name("middleware")), d.module), middleware, [], ""))
+    if spec.layout in HOLDS_SINK:
         files.append((_File(d.file(d.module_name("repository")), d.module), repository, [], ""))
 
     contents: dict[str, str] = {}
@@ -308,7 +342,7 @@ def build(spec: Spec, role: str, seed: int = 0, reason: str = "") -> Program:
                 elif kind == "anchor":
                     anchor = [file.path, number]
 
-    if spec.layout == "layered":
+    if spec.layout in HOLDS_SINK:
         contents.update(d.support_files(spec, framework))
 
     features = {

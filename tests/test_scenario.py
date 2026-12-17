@@ -219,3 +219,29 @@ def test_independent_field_pairs_differ_only_in_the_field_that_is_read(language)
         if found == 3:
             break
     assert found
+
+
+@pytest.mark.parametrize("language", [x for x in LANGUAGES if x != "tsx"])
+def test_the_pipeline_layout_passes_the_value_through_a_middleware_file(language):
+    """Handler, middleware, service and repository: the witness crosses all four files."""
+    d = DIALECTS[language]
+    found = 0
+    for family in families(language, layouts="pipeline"):
+        spec = family.decode(0)
+        program = build(spec, "vulnerable", 0)
+        names = " ".join(program.files).lower()
+        assert "middleware" in names and "service" in names and "repository" in names
+        crossed = [f for f, _, _ in program.features["witness"]]
+        assert sum(1 for f in dict.fromkeys(crossed) if "middleware" in f.lower()) == 1
+        assert len(set(crossed)) == 4
+        assert not problems(spec), spec.key
+        assert d.projects
+        found += 1
+        if found == 2:
+            break
+    assert found
+
+
+def test_a_dialect_without_projects_has_no_pipeline_layout():
+    assert not DIALECTS["tsx"].projects
+    assert not any(True for _ in families("tsx", layouts="pipeline"))

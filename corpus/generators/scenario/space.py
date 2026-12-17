@@ -109,6 +109,7 @@ def families(language: str, cwe: str, choice: Choice) -> list[Family]:
             layouts.append("service")
             if sink.taint:
                 layouts.append("layered")
+                layouts.append("pipeline")
         routes = [(flow, layout) for flow in flows_of(d) for layout in layouts]
         if not sink.responds:
             routes.append((SINK_FUNCTION, "single"))

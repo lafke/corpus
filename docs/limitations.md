@@ -18,8 +18,10 @@ These are known limits of 0.1.0, stated so results are not read for more than th
 - Files are parsed, not compiled or type-checked. A case may not build: names of third-party
   libraries are referenced, not installed, and type annotations are not verified.
 - The witness is a chain of names, not a proof of data flow, and nothing shows exploitability.
-- Projects are at most a handler, a service, a repository, a settings file and a dependency
-  manifest. There are no middleware, model or utility files, and no case has two independent
+- Projects are at most a handler, a middleware, a service, a repository, a settings file and a
+  dependency manifest. The `middleware` file is a stage of the call chain that the handler calls.
+  It is not registered with a framework, so a framework's own middleware order, decorators and
+  filters are not modeled. There are no model or utility files, and no case has two independent
   inputs.
 - Dependency injection passes a provider as a value. No framework container is used.
 - Several new weaknesses have one form per language, and several are absent from a language.

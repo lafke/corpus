@@ -81,7 +81,7 @@ generators write.
 | `flows` | `direct`, local chains, reassignment, return values, several calls, recursion, collections, maps, object properties, class fields, dependency injection, closures, callbacks, asynchronous calls, promises, references, hooks, `sink-function` |
 | `controls` | `straight`, `branch`, `nested-branch`, `switch`, `loop`, `early-return`, `exception`, `short-circuit` |
 | `techniques` | `mitigation` and the hard negatives below |
-| `layouts` | `single` file, `service` (two files), `layered` (handler, service, repository, settings and a dependency manifest) |
+| `layouts` | `single` file, `service` (two files), `layered` (handler, service, repository, settings and a dependency manifest), `pipeline` (`layered` with a middleware file that the value passes before the service) |
 
 Not every value exists everywhere. A dialect defines a channel only where the framework reads
 it, a flow only where the language has the construct, and a weakness only where a fixture can
@@ -104,7 +104,7 @@ and `safe` pairs in which a defence is present in both members and only one is e
 | `comprehensive` | All axes. | 4,000 |
 | `hard-negative` | The hard negative techniques. | 600 |
 | `interprocedural` | Flows through more than one function. | 600 |
-| `cross-file` | `service` and `layered` layouts. | 600 |
+| `cross-file` | `service`, `layered` and `pipeline` layouts. | 600 |
 | `framework` | Query, JSON and header input of web frameworks. | 600 |
 | `regression` | A fixed selection; the tests pin its Python output. | 120 |
 | `stress` | A large run for measurements. | 10,000 |
