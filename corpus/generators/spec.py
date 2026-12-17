@@ -6,6 +6,11 @@ from dataclasses import dataclass
 
 from corpus.hashing import sha256_hex
 
+#: Scenario weaknesses whose cases can be the same program, such as a cookie with every attribute
+#: set, which is the safe case of both. They share a split group, so that one program never lies
+#: in two splits.
+SIBLINGS = {"CWE-1004": "CWE-614"}
+
 #: How the value travels between the input and the sink.
 FLOWS = (
     "direct",
@@ -68,6 +73,19 @@ class Spec:
                 self.safe_kind,
             )
         )
+
+    @property
+    def split_key(self) -> str:
+        """The key of the unit as the split policy sees it: sibling weaknesses are one."""
+        if self.generator == "classic" or self.cwe not in SIBLINGS:
+            return self.key
+        return self.key.replace(self.cwe, SIBLINGS[self.cwe], 1)
+
+    @property
+    def split_family(self) -> str:
+        if self.generator == "classic" or self.cwe not in SIBLINGS:
+            return self.family
+        return self.family.replace(self.cwe, SIBLINGS[self.cwe], 1)
 
     @property
     def unit_id(self) -> str:

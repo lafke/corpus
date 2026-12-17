@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
+from corpus.hashing import scoped_hash
+
 
 def _short(digest: str) -> bytes:
     return bytes.fromhex(digest)[:16]
@@ -26,14 +28,15 @@ class Deduper:
         return len(self.content)
 
     def remember(self, case: dict[str, Any]) -> None:
-        self.content.add(_short(case["content_hash"]))
-        self.structure.add(_short(case["structure_hash"]))
+        self.content.add(_short(scoped_hash(case, "content_hash")))
+        self.structure.add(_short(scoped_hash(case, "structure_hash")))
 
     def _reason(
         self, case: dict[str, Any], content: set[bytes], structure: set[bytes]
     ) -> str | None:
         """Why ``case`` repeats the index or the cases kept from the same unit."""
-        files, shape = _short(case["content_hash"]), _short(case["structure_hash"])
+        files = _short(scoped_hash(case, "content_hash"))
+        shape = _short(scoped_hash(case, "structure_hash"))
         if files in self.content or files in content:
             return "duplicate-content"
         if shape in self.structure or shape in structure:
@@ -49,8 +52,8 @@ class Deduper:
         for case in cases:
             reason = self._reason(case, content, structure)
             if reason is None:
-                content.add(_short(case["content_hash"]))
-                structure.add(_short(case["structure_hash"]))
+                content.add(_short(scoped_hash(case, "content_hash")))
+                structure.add(_short(scoped_hash(case, "structure_hash")))
                 kept.append(case)
             elif case["generation_method"] == "template":
                 dropped = Counter({reason: 1})

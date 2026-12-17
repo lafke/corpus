@@ -216,3 +216,40 @@ def test_human_review_is_counted_apart_from_the_checks():
         "human-reviewed": 0,
         "human-rejected": 0,
     }
+
+
+def test_the_same_scenario_program_may_serve_two_weaknesses_but_not_two_labels():
+    """A program judged for CWE-614 and for CWE-1004 is two cases; a label conflict needs one."""
+    cases = corpus(2)
+    first = next(c for c in cases if c["generation_method"] == "template")
+    first["features"]["hash_scheme"] = "semantic-1"
+    first = finalize_case(first)
+    sibling = copy.deepcopy(first)
+    sibling["cwe"] = "CWE-1004"
+    sibling["expected"]["status"] = (
+        "safe" if first["expected"]["status"] == "vulnerable" else "vulnerable"
+    )
+    sibling["split_group"] = first["split_group"]
+    sibling["provenance"]["unit"] = first["provenance"]["unit"] + "-sibling"
+    sibling["pair_id"] = None
+    sibling = finalize_case(sibling)
+    # the content differs only in the weakness, the structure hash is the same
+    assert sibling["structure_hash"] == first["structure_hash"]
+    report = run([first, sibling])
+    assert not {"duplicate-structure", "duplicate-content", "label-conflict"} & codes(report)
+
+
+def test_one_program_in_two_splits_is_a_leak_even_for_two_weaknesses():
+    cases = corpus(2)
+    first = next(c for c in cases if c["generation_method"] == "template")
+    first["features"]["hash_scheme"] = "semantic-1"
+    first = finalize_case(first)
+    sibling = copy.deepcopy(first)
+    sibling["cwe"] = "CWE-1004"
+    sibling["split"] = "evaluation" if first["split"] != "evaluation" else "development"
+    sibling["split_group"] = "g-0123456789abcdef"
+    sibling["provenance"]["unit"] = first["provenance"]["unit"] + "-sibling"
+    sibling["pair_id"] = None
+    sibling = finalize_case(sibling)
+    report = run([first, sibling])
+    assert "split" in codes(report)

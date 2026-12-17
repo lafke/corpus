@@ -55,14 +55,14 @@ class SplitPolicy:
             raise ValueError("holdout_ratio must be in [0, 1)")
 
     def group_of(self, spec: Spec) -> str:
-        basis = spec.family if self.group_by == "family" else spec.key
+        basis = spec.split_family if self.group_by == "family" else spec.split_key
         return "g-" + sha256_hex(f"group\0{self.group_by}\0{basis}")[:16]
 
     def _public(self, spec: Spec) -> str:
         if self.group_by == "family":
             position = self._family_position(spec)
         else:
-            position = _unit_interval(self.salt, "unit", spec.key)
+            position = _unit_interval(self.salt, "unit", spec.split_key)
         total = 0.0
         for name in PUBLIC_SPLITS:
             total += self.ratios.get(name, 0.0)
@@ -73,7 +73,7 @@ class SplitPolicy:
     def _family_position(self, spec: Spec) -> float:
         """Spread the families of one weakness evenly over the splits."""
         if spec.generator != "classic":
-            return _unit_interval(self.salt, "family", spec.family)
+            return _unit_interval(self.salt, "family", spec.split_family)
         category = CATEGORIES[spec.cwe]
         ranked = sorted(
             PROFILES[spec.language].frameworks(spec.cwe)

@@ -200,3 +200,15 @@ def structure_hash(
         normalizer.visit(clone)
         dumps.append(ast.dump(clone, annotate_fields=False, include_attributes=False))
     return sha256_hex(canonical_json(dumps))
+
+
+def scoped_hash(case: Mapping[str, Any], name: str) -> str:
+    """``case[name]`` as the key that decides whether two cases repeat each other.
+
+    A scenario case is judged for one weakness, and a program such as a fully hardened cookie is
+    a case of each weakness it is judged for, so its hashes are scoped to the weakness. A classic
+    case keeps its hash, which makes one identity for every weakness.
+    """
+    if case.get("features", {}).get("hash_scheme") == "semantic-1":
+        return sha256_hex(f"{case[name]}\0{case['cwe']}")
+    return case[name]

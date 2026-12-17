@@ -17,6 +17,7 @@ from corpus.generators.native import PROFILES
 from corpus.generators.scenario.transforms import apply as apply_scenario
 from corpus.generators.transforms.base import NotApplicable
 from corpus.generators.transforms.chain import replay
+from corpus.hashing import scoped_hash
 from corpus.schema.case import DEFAULT_LICENSE
 from corpus.validators import Issue
 from corpus.validators.realization import structure_issues
@@ -128,6 +129,7 @@ class Checker:
         self.seen_ids: set[str] = set()
         self.seen_content: dict[str, str] = {}
         self.seen_structure: dict[str, tuple[str, str]] = {}
+        self.program_split: dict[str, tuple[str, str]] = {}
         self.parents: dict[str, Program] = {}
         self.waiting: dict[str, list[dict[str, Any]]] = {}
         self.group_split: dict[str, str] = {}
@@ -181,10 +183,14 @@ class Checker:
             return [Issue("duplicate-id", f"{case_id} appears more than once")]
         self.seen_ids.add(case_id)
 
-        first = self.seen_content.setdefault(case["content_hash"], case_id)
+        first = self.seen_content.setdefault(scoped_hash(case, "content_hash"), case_id)
         if first != case_id:
             issues.append(Issue("duplicate-content", f"same files as {first}"))
-        key = case["structure_hash"]
+        # the same files in two splits leak, whatever weakness each is judged for
+        home = self.program_split.setdefault(case["content_hash"], (case["split"], case_id))
+        if home[0] != case["split"]:
+            issues.append(Issue("split", f"same files as {home[1]} in the {home[0]} split"))
+        key = scoped_hash(case, "structure_hash")
         seen = self.seen_structure.setdefault(key, (case_id, case["expected"]["status"]))
         if seen[0] != case_id:
             issues.append(Issue("duplicate-structure", f"same structure as {seen[0]}"))

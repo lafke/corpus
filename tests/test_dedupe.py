@@ -43,3 +43,28 @@ def test_duplicates_within_and_across_units():
     kept, rejected = deduper.admit([case("c", "3"), case("a", "4")])
     assert kept == [] and rejected == {"duplicate-content": 1, "unit-dropped": 2}
     assert len(deduper) == 1  # a dropped unit leaves nothing behind
+
+
+def scenario(content, structure, cwe, method="template"):
+    found = case(content, structure, method)
+    found["cwe"] = cwe
+    found["features"] = {"hash_scheme": "semantic-1"}
+    return found
+
+
+def test_a_scenario_program_may_stand_for_two_weaknesses():
+    """One program is a case of each weakness it is judged for; only a repeat is a duplicate."""
+    deduper = Deduper()
+    kept, rejected = deduper.admit([scenario("a", "1", "CWE-614")])
+    assert len(kept) == 1
+    kept, rejected = deduper.admit([scenario("a", "1", "CWE-1004")])
+    assert len(kept) == 1 and not rejected
+    kept, rejected = deduper.admit([scenario("b", "1", "CWE-614")])
+    assert kept == [] and rejected["duplicate-structure"] == 1
+
+
+def test_classic_cases_keep_one_identity_for_every_weakness():
+    deduper = Deduper()
+    deduper.admit([{**case("a", "1"), "cwe": "CWE-79"}])
+    kept, rejected = deduper.admit([{**case("a", "2"), "cwe": "CWE-89"}])
+    assert kept == [] and rejected["duplicate-content"] == 1

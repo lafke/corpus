@@ -5,6 +5,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from corpus.generators.space import CaseSpace
+from corpus.generators.spec import Spec
 from corpus.generators.splits import SplitPolicy, holdout_key_id
 
 
@@ -108,3 +109,31 @@ def test_assignment_is_a_function_of_the_spec_only(seed):
     spec = CaseSpace().spec_at(0, 1)
     assert policy.assign(spec) == SplitPolicy().assign(spec)
     assert seed >= 0
+
+
+def scenario_spec(cwe, **changes):
+    return Spec(
+        cwe,
+        changes.get("framework", "flask"),
+        "query",
+        "direct",
+        "straight",
+        "none",
+        "set_cookie",
+        "mitigation",
+        "python",
+        "single",
+        "scenario",
+    )
+
+
+def test_weaknesses_that_share_a_program_share_a_group():
+    """A hardened cookie is the safe case of CWE-614 and of CWE-1004; the two cannot be split."""
+    policy = SplitPolicy()
+    assert policy.group_of(scenario_spec("CWE-614")) == policy.group_of(scenario_spec("CWE-1004"))
+    assert policy.group_of(scenario_spec("CWE-614")) != policy.group_of(scenario_spec("CWE-89"))
+    family = SplitPolicy(group_by="family")
+    assert family.group_of(scenario_spec("CWE-614")) == family.group_of(scenario_spec("CWE-1004"))
+    key = b"k" * 32
+    held = SplitPolicy(holdout_ratio=0.5)
+    assert held.assign(scenario_spec("CWE-614"), key) == held.assign(scenario_spec("CWE-1004"), key)
