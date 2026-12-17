@@ -19,12 +19,19 @@ These are known limits of 0.1.0, stated so results are not read for more than th
   libraries are referenced, not installed, and type annotations are not verified.
 - The witness is a chain of names, not a proof of data flow, and nothing shows exploitability.
 - Projects are at most a handler, a middleware, a service, a repository, a settings file and a
-  dependency manifest. The `middleware` file is a stage of the call chain that the handler calls.
-  It is not registered with a framework, so a framework's own middleware order, decorators and
-  filters are not modeled. A TSX case is one file: the child component is declared beside its parent. There are no model or utility files, and no case has two independent
-  inputs.
-- Dependency injection passes a provider as a value. No framework container is used.
+  dependency manifest, in the layouts `single`, `service`, `layered`, `pipeline` and `reexport`.
+  The `middleware` file of the `pipeline` layout is a stage of the call chain that the handler
+  calls. It is not registered with a framework, so a framework's own middleware order,
+  decorators and filters are not modeled. Re-exports exist for Python, JavaScript and
+  TypeScript only. A TSX case is one file: the child component is declared beside its parent.
+- There are no model or utility files, no framework route files (`urls.py`, a Rails router), and
+  no case has two independent inputs or two sinks. The reader and the validators look for one
+  sink location, so a second sink would be unverified. These are not implemented.
+- Dependency injection passes a provider as a value. No framework container is used, and no case
+  routes a value through an interface with several implementations.
 - Several new weaknesses have one form per language, and several are absent from a language.
+  Go and Kotlin have no access control weaknesses (CWE-306, 639, 862, 863, 352); see
+  [language coverage](languages.md#weaknesses-a-language-does-not-receive).
 - A scenario `evaluation` split keeps a weakness and technique together, not the flows or
   layouts, which occur in every split.
 
@@ -41,10 +48,14 @@ These are known limits of 0.1.0, stated so results are not read for more than th
 
 ## Labels
 
-- Labels are fixed by construction or by a rule that preserves them, and checked by a
-  Python dependence check or single-file template reconstruction. The analysis is not a general proof
-  of semantic equivalence or of exploitability. It can disagree with a precise analyzer on
-  subtle cases.
+- Labels are fixed by construction or by a rule that preserves them. A case is then checked in
+  three ways that do not run it: structure reconstruction (the file is the declared template),
+  static rules of the generator, and an independent reader that parses the files and follows
+  the value without the generator's tables (`validate` prints `reading:` counts). The reader
+  can confirm a vulnerable or safe label, find it unconfirmed, or contradict it. Unconfirmed is
+  the answer for a weakness without a reader rule, for access checks and for a barrier it does not
+  recognise. It is not a general proof of semantic equivalence or of exploitability, and it can
+  disagree with a precise analyzer on subtle cases.
 - `safe` means the targeted weakness is absent at the evaluated locations. Whether a mitigation
   is sufficient in every deployment is not claimed.
 - No case has been reviewed by a person.
