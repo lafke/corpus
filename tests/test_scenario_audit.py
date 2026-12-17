@@ -373,10 +373,12 @@ ACCESS_FRAMEWORKS = [
     ("typescript", "express"),
     ("php", "laravel"),
     ("ruby", "rails"),
+    ("java", "servlet"),
+    ("csharp", "aspnet"),
 ]
 AUTHENTICATION = re.compile(
     r'"user_id" not in session|is_authenticated|req\.session\.userId\)'
-    r"|Auth::check|unless session\[:user_id\]"
+    r"|Auth::check|unless session\[:user_id\]|getUserPrincipal|IsAuthenticated"
 )
 
 
@@ -431,3 +433,24 @@ def test_sqlite_writes_are_committed():
     for cwe in _access_cwes("python", "flask"):
         text = entry("python", "flask", cwe)
         assert "isolation_level=None" in text or "commit" in text, cwe
+
+
+def test_access_weaknesses_exist_where_the_framework_defines_the_check():
+    """Each pair has a check the framework itself defines, so the case needs no outside setup."""
+    wanted = {
+        ("java", "servlet"): {"CWE-306", "CWE-862", "CWE-863", "CWE-639", "CWE-352"},
+        ("csharp", "aspnet"): {"CWE-306", "CWE-862", "CWE-863", "CWE-639"},
+    }
+    for (language, framework), cwes in wanted.items():
+        assert set(_access_cwes(language, framework)) == cwes
+
+
+def test_the_servlet_token_check_fails_closed():
+    text = entry("java", "servlet", "CWE-352", role="safe")
+    assert "expected == null" in text and "getHeader" in text
+
+
+def test_asp_net_checks_use_the_identity_of_the_request():
+    safe = entry("csharp", "aspnet", "CWE-862", role="safe")
+    assert "User.IsInRole" in safe and "User.Identity" in safe
+    assert "Request.Query" in entry("csharp", "aspnet", "CWE-863")

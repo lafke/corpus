@@ -415,6 +415,124 @@ _RAILS = _access(
         ),
     },
 )
+_JDBC = 'var connection = java.sql.DriverManager.getConnection("jdbc:sqlite:app.db");\n'
+
+
+def _jdbc(sql: str, call: str, owner: str = "") -> str:
+    """A prepared statement over the key ``{v}``, and the call that runs it."""
+    bind = "\nstatement.setString(2, " + owner + ");" if owner else ""
+    return (
+        _JDBC
+        + f'var statement = connection.prepareStatement("{sql}");\n'
+        + "statement.setString(1, {v});"
+        + bind
+        + "\n"
+        + call
+    )
+
+
+def _denied(code: int) -> str:
+    return f"    response.sendError({code});\n    return;\n}}"
+
+
+_SERVLET = _access(
+    {
+        "login": "if (request.getUserPrincipal() == null) {\n" + _denied(401),
+        "admin": 'if (!request.isUserInRole("admin")) {\n' + _denied(403),
+        "role": 'if (!"admin".equals(request.getSession().getAttribute("role"))) {\n'
+        + _denied(403),
+        "claimed": 'if (!"admin".equals(request.getParameter("role"))) {\n' + _denied(403),
+        "token": 'var expected = (String) request.getSession().getAttribute("formToken");\n'
+        'if (expected == null || !expected.equals(request.getHeader("X-Token"))) {\n'
+        + _denied(403),
+    },
+    {
+        "delete-item": (
+            "executeUpdate",
+            _jdbc("DELETE FROM items WHERE id = ?", "statement.executeUpdate();"),
+        ),
+        "delete-user": (
+            "executeUpdate",
+            _jdbc("DELETE FROM users WHERE id = ?", "statement.executeUpdate();"),
+        ),
+        "update-item": (
+            "executeUpdate",
+            _jdbc("UPDATE items SET archived = 1 WHERE id = ?", "statement.executeUpdate();"),
+        ),
+        "read-item": (
+            "executeQuery",
+            _jdbc(
+                "SELECT name FROM items WHERE id = ?",
+                "var rows = statement.executeQuery();\n"
+                'response.getWriter().write(rows.next() ? rows.getString("name") : "");\nreturn;',
+            ),
+        ),
+        "read-owned": (
+            "executeQuery",
+            _jdbc(
+                "SELECT name FROM items WHERE id = ? AND owner = ?",
+                "var rows = statement.executeQuery();\n"
+                'response.getWriter().write(rows.next() ? rows.getString("name") : "");\nreturn;',
+                'String.valueOf(request.getSession().getAttribute("userId"))',
+            ),
+        ),
+    },
+)
+
+_CS_COMMAND = (
+    'using var connection = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=app.db");\n'
+    "connection.Open();\nvar command = connection.CreateCommand();\n"
+)
+
+
+def _command(sql: str, call: str, owner: str = "") -> str:
+    bind = '\ncommand.Parameters.AddWithValue("@owner", ' + owner + ");" if owner else ""
+    return (
+        _CS_COMMAND
+        + f'command.CommandText = "{sql}";\n'
+        + 'command.Parameters.AddWithValue("@id", {v});'
+        + bind
+        + "\n"
+        + call
+    )
+
+
+_ASPNET = _access(
+    {
+        "login": "if (User.Identity?.IsAuthenticated != true) {\n    return Unauthorized();\n}",
+        "admin": 'if (!User.IsInRole("admin")) {\n    return Forbid();\n}',
+        "role": 'if (User.FindFirst("role")?.Value != "admin") {\n    return Forbid();\n}',
+        "claimed": 'if (Request.Query["role"] != "admin") {\n    return Forbid();\n}',
+    },
+    {
+        "delete-item": (
+            "ExecuteNonQuery",
+            _command("DELETE FROM items WHERE id = @id", "command.ExecuteNonQuery();"),
+        ),
+        "delete-user": (
+            "ExecuteNonQuery",
+            _command("DELETE FROM users WHERE id = @id", "command.ExecuteNonQuery();"),
+        ),
+        "update-item": (
+            "ExecuteNonQuery",
+            _command("UPDATE items SET archived = 1 WHERE id = @id", "command.ExecuteNonQuery();"),
+        ),
+        "read-item": (
+            "ExecuteScalar",
+            _command(
+                "SELECT name FROM items WHERE id = @id", "return Ok(command.ExecuteScalar());"
+            ),
+        ),
+        "read-owned": (
+            "ExecuteScalar",
+            _command(
+                "SELECT name FROM items WHERE id = @id AND owner = @owner",
+                "return Ok(command.ExecuteScalar());",
+                "User.Identity?.Name",
+            ),
+        ),
+    },
+)
 _NODE_IMPORT = ('import { db } from "database";',)
 
 
@@ -431,4 +549,6 @@ FRAMEWORK_SINKS = {
     "typescript": {"express": _with(_EXPRESS, _NODE_IMPORT)},
     "php": {"laravel": _LARAVEL},
     "ruby": {"rails": _RAILS},
+    "java": {"servlet": _SERVLET},
+    "csharp": {"aspnet": _ASPNET},
 }
