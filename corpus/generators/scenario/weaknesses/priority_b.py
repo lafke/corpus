@@ -123,14 +123,6 @@ PHP = {
         "$handle = fopen('reports/latest.txt', 'x'); fwrite($handle, {v});",
         "fopen",
     ),
-    "CWE-400": _bounded(
-        "str_repeat",
-        "str_repeat('a', (int) {v});",
-        "str_repeat('a', min((int) {v}, 4096));",
-    ),
-    "CWE-1333": _linear(
-        "preg_match", "preg_match('/^(a+)+$/', {v});", "preg_match('/^a+$/', {v});"
-    ),
 }
 
 _JAVA_FILE = 'java.nio.file.Path.of("reports/latest.txt")'
@@ -147,11 +139,6 @@ JAVA = {
         "new byte",
         "var buffer = new byte[Integer.parseInt({v})];",
         "var buffer = new byte[Math.min(Integer.parseInt({v}), 4096)];",
-    ),
-    "CWE-1333": _linear(
-        "matches",
-        'java.util.regex.Pattern.matches("^(a+)+$", {v});',
-        'java.util.regex.Pattern.matches("^a+$", {v});',
     ),
 }
 
@@ -188,7 +175,6 @@ KOTLIN = {
     "CWE-400": _bounded(
         "ByteArray", "ByteArray({v}.toInt())", "ByteArray(minOf({v}.toInt(), 4096))"
     ),
-    "CWE-1333": _linear("matches", 'Regex("^(a+)+$").matches({v})', 'Regex("^a+$").matches({v})'),
 }
 
 RUBY = {
@@ -206,7 +192,6 @@ RUBY = {
         "File::EXCL",
     ),
     "CWE-400": _bounded("Array.new", "Array.new({v}.to_i)", "Array.new([{v}.to_i, 4096].min)"),
-    "CWE-1333": _linear("match?", "/^(a+)+$/.match?({v})", "/^a+$/.match?({v})"),
 }
 
 SINKS = {

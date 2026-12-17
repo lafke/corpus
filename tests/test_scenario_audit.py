@@ -213,3 +213,32 @@ def test_length_limits_leave_room_for_real_payloads():
         assert "< 4096" in text and "256" not in text
     text = entry("python", "flask", "CWE-89", technique="validated-input")
     assert "> 4096" in text
+
+
+# ------------------------------------------------------------------------- run-time conditions
+
+
+def test_a_weakness_that_the_runtime_prevents_is_not_generated():
+    """The version a case declares must really have the weakness.
+
+    Java 9 and later memoize regular expression loops, Ruby 3.2 and later match most patterns in
+    linear time, PHP stops a match at ``pcre.backtrack_limit``, and ``memory_limit`` ends a PHP
+    request that allocates too much. A vulnerable label there would be false.
+    """
+    from corpus.generators.scenario import space
+    from corpus.generators.scenario.catalog import EXCLUDED
+
+    assert {("CWE-1333", "java"), ("CWE-1333", "kotlin"), ("CWE-1333", "ruby")} <= set(EXCLUDED)
+    assert {("CWE-1333", "php"), ("CWE-400", "php")} <= set(EXCLUDED)
+    for (cwe, language), reason in EXCLUDED.items():
+        assert len(reason) > 30
+        assert cwe not in space.cwes_of(language), (cwe, language)
+
+
+def test_the_catalog_keeps_the_weaknesses_that_do_hold():
+    from corpus.generators.scenario import space
+
+    for language in ("python", "javascript", "typescript", "csharp"):
+        assert "CWE-1333" in space.cwes_of(language)
+    for language in ("java", "kotlin", "ruby", "go", "csharp", "python"):
+        assert "CWE-400" in space.cwes_of(language)

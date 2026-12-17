@@ -211,3 +211,27 @@ CATALOG: dict[str, Weakness] = {
         "Assumes a backtracking engine and no input length limit outside the case.",
     ),
 }
+
+
+#: Weaknesses that a language does not have in the version a case declares, and why. A vulnerable
+#: label there would be false, so the generator writes no such case.
+EXCLUDED: dict[tuple[str, str], str] = {
+    ("CWE-1333", "java"): (
+        "OpenJDK 9 and later memoize regular expression loops, so a nested quantifier such as "
+        "(a+)+ no longer takes exponential time on Java 17."
+    ),
+    ("CWE-1333", "kotlin"): "Kotlin on the JVM uses the Java regular expression engine; see Java.",
+    ("CWE-1333", "ruby"): (
+        "Ruby 3.2 and later cache matches, so most patterns, this one included, match in linear "
+        "time on Ruby 3.3."
+    ),
+    ("CWE-1333", "php"): (
+        "PCRE stops a match at pcre.backtrack_limit, so a request ends early instead of "
+        "consuming time without bound."
+    ),
+    ("CWE-1333", "go"): "The Go regexp package guarantees linear time, so no pattern is slow.",
+    ("CWE-400", "php"): (
+        "memory_limit ends a PHP request that allocates too much, so one request cannot take the "
+        "memory of the server."
+    ),
+}
