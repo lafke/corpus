@@ -110,6 +110,8 @@ def families(language: str, cwe: str, choice: Choice) -> list[Family]:
             if sink.taint:
                 layouts.append("layered")
                 layouts.append("pipeline")
+                if d.reexport:
+                    layouts.append("reexport")
         routes = [(flow, layout) for flow in flows_of(d) for layout in layouts]
         if not sink.responds:
             routes.append((SINK_FUNCTION, "single"))

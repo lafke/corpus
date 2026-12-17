@@ -32,7 +32,7 @@ LOCAL_IMPORTS = (
     re.compile(r'from "\./([\w-]+)(?:\.js)?"'),
     re.compile(r'require_relative "([\w-]+)"'),
     re.compile(r"require_once __DIR__ \. '/([\w-]+)\.php'"),
-    re.compile(r"^from (middleware|service|repository|settings) import", re.MULTILINE),
+    re.compile(r"^from (exports|middleware|service|repository|settings) import", re.MULTILINE),
 )
 
 

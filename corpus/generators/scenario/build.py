@@ -5,6 +5,8 @@ service file; ``layered`` adds a repository that holds the sink, a route table, 
 file and a dependency manifest; ``pipeline`` is ``layered`` with a middleware file that the value
 passes before the service, so that it crosses three files between the source and the sink. The
 middleware file is a stage of the call chain. It is not registered with the framework.
+``reexport`` is ``layered`` where the handler imports the service function from a module that only
+re-exports it.
 """
 
 from __future__ import annotations
@@ -22,9 +24,9 @@ from corpus.generators.scenario.techniques import TECHNIQUES, Place
 from corpus.generators.scenario.unknowns import GATES, HELPER, PROVIDER, reasons_of
 from corpus.generators.spec import Spec
 
-LAYOUTS = ("single", "service", "layered", "pipeline")
+LAYOUTS = ("single", "service", "layered", "pipeline", "reexport")
 #: Layouts in which a repository holds the sink.
-HOLDS_SINK = ("layered", "pipeline")
+HOLDS_SINK = ("layered", "pipeline", "reexport")
 ROLES = ("vulnerable", "safe", "unknown")
 
 
@@ -175,6 +177,7 @@ def build(spec: Spec, role: str, seed: int = 0, reason: str = "") -> Program:
 
     service = Ctx(d, names, hops=0, asynchronous=framework.asynchronous)
     repository = Ctx(d, names, hops=0)
+    exports = Ctx(d, names, hops=0)
     files: list[tuple[_File, Ctx, list[Line], str]] = []
     modules = spec.layout != "single"
     flow_ctx = service if modules else main
@@ -235,13 +238,22 @@ def build(spec: Spec, role: str, seed: int = 0, reason: str = "") -> Program:
         service.decls.append(block)
         main.hops = flow_ctx.hops
         if d.module_import:
+            facade = "exports" if spec.layout == "reexport" else "service"
             main.imports.add(
                 fill(
                     d.module_import,
-                    m=d.file(d.module_name("service"))[: -len(d.extension)],
+                    m=d.file(d.module_name(facade))[: -len(d.extension)],
                     f=entry_fn,
                 )
             )
+            if spec.layout == "reexport":
+                exports.imports.add(
+                    fill(
+                        d.reexport,
+                        m=d.file(d.module_name("service"))[: -len(d.extension)],
+                        f=entry_fn,
+                    )
+                )
         result = d.var("service_entry")
         call = fill(d.module_call, m=d.type_name("service"), f=entry_fn, args=carrier)
         if awaits:
@@ -288,6 +300,8 @@ def build(spec: Spec, role: str, seed: int = 0, reason: str = "") -> Program:
         files.append((_File(d.file(d.module_name("service")), d.module), service, [], ""))
     if spec.layout == "pipeline":
         files.append((_File(d.file(d.module_name("middleware")), d.module), middleware, [], ""))
+    if spec.layout == "reexport":
+        files.append((_File(d.file(d.module_name("exports")), d.module), exports, [], ""))
     if spec.layout in HOLDS_SINK:
         files.append((_File(d.file(d.module_name("repository")), d.module), repository, [], ""))
 

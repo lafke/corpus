@@ -206,6 +206,8 @@ class Dialect:
     #: Another source file of the same case: its text, how it is imported and called.
     module = "{imports}\n\n{decls}\n"
     module_import = ""
+    #: A statement that makes ``{f}`` of module ``{m}`` available from another module.
+    reexport = ""
     module_call = "{f}({args})"
     module_prefix = ""  # before an exported function
     preamble = ""

@@ -15,6 +15,7 @@ class JavaScript(Dialect):
     promise = ("const {n} = await Promise.resolve({v}).then((entry) => entry);",)
     module_prefix = "export "
     module_import = 'import { {f} } from "./{m}.js";'
+    reexport = 'export { {f} } from "./{m}.js";'
     opaque = "readExternal()"
     opaque_imports = ('import { readExternal } from "external-provider";',)
     opaque_apply = "resolveExternal({e})"

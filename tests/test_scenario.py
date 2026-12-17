@@ -245,3 +245,30 @@ def test_the_pipeline_layout_passes_the_value_through_a_middleware_file(language
 def test_a_dialect_without_projects_has_no_pipeline_layout():
     assert not DIALECTS["tsx"].projects
     assert not any(True for _ in families("tsx", layouts="pipeline"))
+
+
+@pytest.mark.parametrize("language", ["python", "javascript", "typescript"])
+def test_the_reexport_layout_imports_the_service_from_a_module_that_only_reexports(language):
+    found = 0
+    for family in families(language, layouts="reexport"):
+        spec = family.decode(0)
+        program = build(spec, "vulnerable", 0)
+        facade = next(text for path, text in program.files.items() if path.startswith("exports."))
+        handler = next(text for path, text in program.files.items() if path.startswith("handler."))
+        service = next(text for path, text in program.files.items() if path.startswith("service."))
+        assert "prepare" in facade.lower() and "service" in facade
+        assert "def " not in facade and "function" not in facade and "=" not in facade
+        imports = [x for x in handler.split("\n") if x.startswith(("import ", "from "))]
+        assert any("exports" in x for x in imports)
+        assert not any("service" in x for x in imports)
+        assert "prepare" in service.lower()
+        assert not problems(spec), spec.key
+        found += 1
+        if found == 2:
+            break
+    assert found
+
+
+@pytest.mark.parametrize("language", ["go", "java", "csharp", "kotlin", "ruby", "php", "tsx"])
+def test_a_language_without_a_reexport_statement_has_no_reexport_layout(language):
+    assert not any(True for _ in families(language, layouts="reexport"))

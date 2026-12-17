@@ -51,6 +51,7 @@ class Python(Dialect):
     injected_new = "{cls}(lambda: {v})"
     module = "{imports}\n\n{decls}\n"
     module_import = "from {m} import {f}"
+    reexport = "from {m} import {f}"
     opaque = 'fetch_value("key")'
     opaque_imports = ("from config_store import fetch_value",)
     opaque_apply = "resolve_value({e})"

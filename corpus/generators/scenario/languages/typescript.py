@@ -16,6 +16,7 @@ class TypeScript(JavaScript):
     asynchronous = ("const {n} = await (async (entry: string) => entry)({v});",)
     promise = ("const {n} = await Promise.resolve({v}).then((entry) => entry);",)
     module_import = 'import { {f} } from "./{m}";'
+    reexport = 'export { {f} } from "./{m}";'
     holder = (
         "class {cls} {",
         "    data: string;",
