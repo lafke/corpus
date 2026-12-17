@@ -30,6 +30,7 @@ Manifests are described by `manifest.schema.json`.
 | `review_status` | `unreviewed`, `human-reviewed` or `human-rejected`. |
 | `content_hash` | sha256 over the sorted path and content pairs. |
 | `structure_hash` | sha256 over the normalized AST. Classic cases remove self-defined names and literal values. Cases with `features.hash_scheme` `semantic-1` number only the names that the case declares, and keep library names, numbers, booleans and security-relevant strings. |
+| `features.unknown_reason`, `features.opaque_call` | Scenario `unknown` cases only: what the case leaves out, and the call that stands for it. |
 | `features.witness`, `features.barrier`, `features.spec` | Scenario cases only: the lines and names that the value passes, what removes the weakness in a `safe` member, and the specification. |
 | `features` | The structural axes of the case (`input_channel`, `data_flow`, `control_flow`, `prelude`, `variant`, `sink_callee`, `mitigation`) and the description used by the structure check. |
 

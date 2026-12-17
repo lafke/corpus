@@ -45,6 +45,7 @@ class Php(Dialect):
     module = "<?php\n\n{imports}\n\n{decls}\n"
     module_import = "require_once __DIR__ . '/{m}.php';"
     opaque = "\\Provider::read()"
+    opaque_apply = "\\Provider::resolve({e})"
     manifest = ("composer.json", '{"require": {"{dependency}": "*"}}\n')
     settings = "<?php\n\nconst SERVICE_NAME = 'reports';\n"
 

@@ -70,6 +70,8 @@ class Sink:
     allowed: tuple[str, ...] = ()
     #: Techniques that mean nothing for this operation, such as an allow-list of tokens.
     skip: tuple[str, ...] = ()
+    #: The operation is an access check: what decides it is a guard, not the input value.
+    access: bool = False
 
 
 @dataclass(frozen=True)
@@ -205,6 +207,9 @@ class Dialect:
     preamble = ""
     opaque = "Provider.read()"
     opaque_imports: tuple[str, ...] = ()
+    #: A call of a function the case does not contain, on the value: ``{e}`` is the argument.
+    opaque_apply = "Provider.resolve({e})"
+    opaque_apply_imports: tuple[str, ...] = ()
     carrier = "[{e}][0]"
     manifest: tuple[str, str] = ("", "")
     allowed = ("daily", "weekly")

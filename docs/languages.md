@@ -64,7 +64,8 @@ untrusted serialized objects. It makes no assumption about available gadget chai
 Single-file handlers are analysis fragments. No server, database, package installation,
 type checking or execution is needed. HTTP labels assume the recorded handler receives
 a string query and HTML is interpreted as HTML. Command line arguments are untrusted.
-Unknown cases read from an unresolved provider. Their origin remains undetermined.
+Unknown cases of the classic generator read from an unresolved provider. Their origin remains
+undetermined. The scenario generator names a reason for each (see [generation](generation.md#unknown-cases)).
 Syntax checks use the locked [grammars](validation.md). Structure checks reconstruct
 the declared template and compare source, locations, features and entrypoints exactly.
 This detects edits but cannot independently prove the template's semantics.

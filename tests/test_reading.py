@@ -26,6 +26,7 @@ def case_of(
     control="straight",
     channel="query",
     layout="single",
+    reason="",
 ):
     d = DIALECTS[language]
     sink = sink_for(d, d.frameworks[framework], cwe)
@@ -42,7 +43,7 @@ def case_of(
         layout,
         "scenario",
     )
-    program = build(spec, role, 0)
+    program = build(spec, role, 0, reason)
     return {
         "language": language,
         "cwe": cwe,

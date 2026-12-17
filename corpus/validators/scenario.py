@@ -181,7 +181,8 @@ def _witness_issues(case: dict[str, Any], roots: dict) -> list[Issue]:
 def rebuilt(case: dict[str, Any]) -> Program:
     """The program that the specification and the recorded transformations give."""
     spec = spec_of(case)
-    program = build(spec, case["expected"]["status"], case["seed"])
+    reason = case["features"].get("unknown_reason", "")
+    program = build(spec, case["expected"]["status"], case["seed"], reason)
     for step in case["transformations"]:
         program = apply(program, step, spec.language)
     return program

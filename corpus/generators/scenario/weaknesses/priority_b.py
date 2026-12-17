@@ -278,7 +278,7 @@ def _access(guards: dict[str, str], ops: dict[str, tuple[str, str]]) -> dict[str
             sequence(login, guards["token"], update_item),
             "request-token",
         )
-    return sinks
+    return {cwe: replace(sink, access=True) for cwe, sink in sinks.items()}
 
 
 _SQLITE = 'sqlite3.connect("app.db", isolation_level=None)'

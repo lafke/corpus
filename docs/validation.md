@@ -55,7 +55,7 @@ the recorded review statuses. A review status never changes a check.
 `vulnerable` and `unknown` cases the source must reach the dangerous sink arguments; for `safe`
 cases it must not, or the recorded mitigation evidence must be present (parameter binding, an
 allow-list lookup, an argument list without a shell, a guard, an escaping call). An `unknown`
-case must have no source location and a value of unresolved origin. The check is independent of
+case of the classic generator must have no source location and a value of unresolved origin. The check is independent of
 the generator code that wrote the case.
 
 ### Scenario cases
@@ -85,7 +85,7 @@ never evaluates a condition except to see that a branch is a constant.
 | Verdict | Meaning |
 | --- | --- |
 | `contradicted` | The reader can show that the label cannot hold. The case is rejected with code `reading`. |
-| `confirmed` | The reader shows what the label says: for `vulnerable`, input reaches the sink in a dangerous form; for `safe`, the sink uses a form the weakness does not allow; for `unknown`, the provider is called and no input is read. |
+| `confirmed` | The reader shows what the label says: for `vulnerable`, input reaches the sink in a dangerous form; for `safe`, the sink uses a form the weakness does not allow; for `unknown`, the case shows what `features.unknown_reason` says it leaves out. |
 | `unconfirmed` | The case is outside what the reader decides. This is not a finding. |
 
 A contradiction is one of: the recorded sink call is missing; the source line does not read input,

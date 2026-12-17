@@ -17,6 +17,7 @@ from corpus.generators.scenario import DIALECTS, sink_for
 from corpus.generators.scenario.flows import SINK_FUNCTION, Ctx, run_flow, wrap
 from corpus.generators.scenario.model import Dialect, Line, fill, line
 from corpus.generators.scenario.techniques import TECHNIQUES, Place
+from corpus.generators.scenario.unknowns import GATES, HELPER, PROVIDER, reasons_of
 from corpus.generators.spec import Spec
 
 LAYOUTS = ("single", "service", "layered")
@@ -96,8 +97,11 @@ def _join(groups: list[list[Line]]) -> list[Line]:
     return out
 
 
-def build(spec: Spec, role: str, seed: int = 0) -> Program:
-    """The files of one member of a pair. Both members share every name and axis."""
+def build(spec: Spec, role: str, seed: int = 0, reason: str = "") -> Program:
+    """The files of one member of a pair. Both members share every name and axis.
+
+    An ``unknown`` member leaves out one part of the vulnerable program; ``reason`` says which.
+    """
     if role not in ROLES:
         raise ValueError(f"unknown role {role!r}")
     d = DIALECTS[spec.language]
@@ -109,6 +113,9 @@ def build(spec: Spec, role: str, seed: int = 0) -> Program:
         raise ValueError("this sink cannot leave the handler")
     if spec.layout != "single" and not d.projects:
         raise ValueError(f"{spec.language} cases stay in one file")
+    reason = (reason or PROVIDER) if role == "unknown" else ""
+    if reason and reason not in reasons_of(sink):
+        raise ValueError(f"{spec.cwe} on {spec.framework} cannot be unknown for {reason}")
     names = _names(d, spec, seed)
     main = Ctx(d, names, asynchronous=framework.asynchronous)
     main.imports.update(framework.imports)
@@ -116,7 +123,7 @@ def build(spec: Spec, role: str, seed: int = 0) -> Program:
     technique = TECHNIQUES[spec.safe_kind]
     raw = names["raw"]
 
-    channel = None if role == "unknown" else framework.channels[spec.channel]
+    channel = None if reason == PROVIDER else framework.channels[spec.channel]
     route = ((channel and channel.route) or framework.route).replace("%raw%", raw)
     body: list[Line] = []
     params = ""
@@ -155,10 +162,19 @@ def build(spec: Spec, role: str, seed: int = 0) -> Program:
             flow_ctx.hops = main.hops
             inside = flow_ctx.hop(entry_fn, start)
         moved, value = run_flow(flow_ctx, spec.flow, value)
+    if reason == HELPER:
+        flow_ctx.imports.update(d.opaque_apply_imports or d.opaque_imports)
+        resolved = d.var("resolved_entry")
+        moved = [*moved, flow_ctx.bind(resolved, fill(d.opaque_apply, e=value), value)]
+        value = resolved
 
     def sink_part(ctx: Ctx, v: str, stop: str) -> list[Line]:
         def core(current: str, leave: str) -> list[Line]:
-            return technique(Place(ctx, sink, current, leave, safe), safe)
+            lines = technique(Place(ctx, sink, current, leave, safe), safe)
+            if reason in GATES:
+                ctx.imports.update(d.opaque_imports)
+                return d.cond(d.opaque, lines)
+            return lines
 
         return wrap(ctx, spec.control, v, core, stop)
 
@@ -296,7 +312,7 @@ def build(spec: Spec, role: str, seed: int = 0) -> Program:
         contents.update(d.support_files(spec, framework))
 
     features = {
-        "input_channel": "opaque" if role == "unknown" else spec.channel,
+        "input_channel": "opaque" if reason == PROVIDER else spec.channel,
         "data_flow": spec.flow,
         "control_flow": spec.control,
         "prelude": "none",
@@ -310,7 +326,7 @@ def build(spec: Spec, role: str, seed: int = 0) -> Program:
         )
         or sink.api,
         "mitigation": spec.safe_kind if safe else None,
-        "source_api": d.opaque if role == "unknown" else (channel.read or channel.param),
+        "source_api": d.opaque if channel is None else (channel.read or channel.param),
         "taint": sink.taint,
         "witness": [[f, n, c] for _, f, n, c in sorted(witness)],
         "barrier": barrier if safe else [],
@@ -319,6 +335,9 @@ def build(spec: Spec, role: str, seed: int = 0) -> Program:
         "hash_scheme": "semantic-1",
         "spec": spec.key,
     }
+    if reason:
+        features["unknown_reason"] = reason
+        features["opaque_call"] = d.opaque_apply.split("{e}")[0] if reason == HELPER else d.opaque
     entry = {"file": entry_path, "function": framework.entry, "kind": framework.kind}
     ordered = [locations[k] for k in ("source", "sink") if k in locations]
     return Program(contents, ordered, [entry], features)

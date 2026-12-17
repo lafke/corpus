@@ -17,6 +17,8 @@ class JavaScript(Dialect):
     module_import = 'import { {f} } from "./{m}.js";'
     opaque = "readExternal()"
     opaque_imports = ('import { readExternal } from "external-provider";',)
+    opaque_apply = "resolveExternal({e})"
+    opaque_apply_imports = ('import { resolveExternal } from "external-provider";',)
     manifest = (
         "package.json",
         '{"name": "items", "private": true, "type": "module", '

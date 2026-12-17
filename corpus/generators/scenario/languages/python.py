@@ -52,6 +52,8 @@ class Python(Dialect):
     module_import = "from {m} import {f}"
     opaque = 'fetch_value("key")'
     opaque_imports = ("from config_store import fetch_value",)
+    opaque_apply = "resolve_value({e})"
+    opaque_apply_imports = ("from config_store import resolve_value",)
     manifest = ("requirements.txt", "{dependency}\n")
     settings = 'SERVICE_NAME = "reports"\n'
 

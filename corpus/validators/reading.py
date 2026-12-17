@@ -119,6 +119,10 @@ BRANCHES = frozenset(
     }
 )
 IFS = frozenset({"if_statement", "if_expression", "if"})
+#: The reasons of an unknown case, as recorded in ``features.unknown_reason``. The reader names
+#: them itself and does not import the generator.
+PROVIDER = "unresolved-provider"
+GATES = ("missing-configuration", "runtime-authorization")
 LOOPS = frozenset(
     {
         "for_statement",
@@ -191,6 +195,8 @@ class Outcome:
     dead: bool | None = None
     neutral: bool | None = None
     guarded: bool = False
+    #: Whether an ``if`` that calls the opaque function holds the sink.
+    gated: bool = False
     notes: list[str] = field(default_factory=list)
 
 
@@ -789,13 +795,14 @@ def read(case: dict[str, Any]) -> tuple[Outcome, Reader | None]:
             reader, case, source_spot
         )
     if case["expected"]["status"] == "unknown":
-        provider = features["source_api"]
-        holders = [line for text in files.values() for line in text.split("\n") if provider in line]
+        opaque = features.get("opaque_call") or features["source_api"]
+        holders = [line for text in files.values() for line in text.split("\n") if opaque in line]
         out.provider_called = bool(holders)
-        # Look only at what is assigned: the name on the left is not a read.
-        out.source_reads_input = any(
-            INPUT.search(line.split("=", 1)[-1].replace(provider, "")) for line in holders
-        )
+        if features.get("unknown_reason", PROVIDER) == PROVIDER:
+            # Look only at what is assigned: the name on the left is not a read.
+            out.source_reads_input = any(
+                INPUT.search(line.split("=", 1)[-1].replace(opaque, "")) for line in holders
+            )
     root = reader.trees[sink_spot["file"]]
     callee = features["sink_callee"]
     candidates = [
@@ -839,6 +846,8 @@ def read(case: dict[str, Any]) -> tuple[Outcome, Reader | None]:
     if source_spot:
         reader.source = (source_spot["file"], source_spot["start_line"])
     out.dead = dead_sink(sink, function)
+    if features.get("opaque_call"):
+        out.gated = _gated(sink, features["opaque_call"])
     if features["taint"] and source_spot and holder is not None:
         out.tainted = _reaches(reader, source_spot, sink, holder, files)
         names = _tainted_names(reader, source_spot, files, holder)
@@ -846,6 +855,16 @@ def read(case: dict[str, Any]) -> tuple[Outcome, Reader | None]:
         if sink.type in CALLS:
             out.neutral = _shape(sink, names, case["cwe"])
     return out, reader
+
+
+def _gated(sink: Node, opaque: str) -> bool:
+    """Whether an enclosing ``if`` names the opaque call in its header line."""
+    node = sink.parent
+    while node is not None:
+        if node.type in IFS and opaque in _text(node).split("\n", 1)[0]:
+            return True
+        node = node.parent
+    return False
 
 
 def _seeds(
@@ -947,6 +966,29 @@ def _reaches(
 NEUTRAL_TECHNIQUES = ("mitigation", "wrong-context", "decoy-sink")
 
 
+def _judge_unknown(outcome: Outcome, features: dict[str, Any], bad) -> tuple[list[Issue], str]:
+    """An unknown case has to show what it leaves out, and nothing that would decide the label."""
+    reason = features.get("unknown_reason", PROVIDER)
+    if outcome.provider_called is False:
+        return bad("an unknown case has no call of its opaque provider")
+    if reason == PROVIDER:
+        if outcome.source_reads_input:
+            return bad("an unknown case reads input in its source line")
+        return [], "confirmed"
+    if outcome.source_reads_input is False:
+        return bad("the source line does not read input")
+    if outcome.dead:
+        return bad("the sink cannot run")
+    if reason in GATES and not outcome.gated:
+        return bad("the sink is not behind the call that the case leaves open")
+    if features["taint"]:
+        if outcome.tainted is False:
+            return bad("the input does not reach the sink")
+        if outcome.tainted is None:
+            return [], "unconfirmed: the flow was not read"
+    return [], "confirmed"
+
+
 def judge(case: dict[str, Any]) -> tuple[list[Issue], str]:
     """Contradictions between the label and the reading, and how far the reading confirms it.
 
@@ -968,11 +1010,7 @@ def judge(case: dict[str, Any]) -> tuple[list[Issue], str]:
     if not outcome.sink_found:
         return bad(f"no call of {features['sink_callee']!r} on the sink line")
     if status == "unknown":
-        if outcome.source_reads_input:
-            return bad("an unknown case reads input in its source line")
-        if outcome.provider_called is False:
-            return bad("an unknown case has no call of its opaque provider")
-        return [], "confirmed"
+        return _judge_unknown(outcome, features, bad)
     if outcome.source_reads_input is False:
         return bad("the source line does not read input")
     technique = features["technique"]

@@ -27,8 +27,9 @@ One spec produces a **unit**:
   member either mitigates the flow (parameter binding, escaping, an allow-list, a guard, ...) or
   replaces the input by a constant (the `constant-source` kind), so the sink is never reached by
   untrusted data;
-- for roughly one unit in `unknown_every`, an `unknown` case whose value comes from an
-  unresolved import, so the case does not show where it comes from;
+- for roughly one unit in `unknown_every`, an `unknown` case that leaves out one part of the
+  vulnerable program and names it in `features.unknown_reason` (see
+  [Unknown cases](#unknown-cases));
 - up to `derive` derived cases for each of those, made by [transformations](transformations.md).
 
 Names, paths, ids and comments are drawn from neutral pools and checked so that they do not
@@ -125,3 +126,23 @@ frameworks, flows and layouts of a family, and every case derived from them, sha
 
 Real attacks, exploit payloads, proof-of-concept code, network access, and code that has to be
 run to be understood. A case is a fixture to be read by an analyzer.
+
+## Unknown cases
+
+An `unknown` case is the vulnerable member with one part missing, so that the files alone do not
+decide the label. `features.unknown_reason` names the part, `features.opaque_call` is the call
+that stands for it, and `verification.label_basis.detail` says it in words. A reason is picked per
+unit from those the operation can have. No reason is a claim that a tool should find or miss
+the case.
+
+| Reason | What the case leaves out | Applies to |
+| --- | --- | --- |
+| `unresolved-provider` | The value comes from a provider in a module that the case does not contain. No input is read. | Operations that an input value decides. |
+| `unresolved-helper` | Real input passes a function that the case does not contain, which may or may not neutralize it. | The same. |
+| `missing-configuration` | Real input reaches the operation, but a setting outside the case decides whether it runs. | The same. |
+| `runtime-authorization` | The operation sits behind a decision outside the case. | Access checks (CWE-306, 639, 862, 863, 352). |
+
+Not covered: a call through a dispatch table (no sink call would remain to point at) and a
+middleware that the framework registers outside the case. The `validators/reading.py` reader
+checks that each case shows what its reason says: the opaque call is present, the source reads
+input except for `unresolved-provider`, and the sink is behind the call for the two gates.

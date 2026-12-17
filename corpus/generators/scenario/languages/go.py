@@ -68,6 +68,8 @@ class Go(Dialect):
     module = "package {package}\n\n{imports}\n\n{decls}\n"
     opaque = "provider.Read()"
     opaque_imports = _use("example.invalid/provider")
+    opaque_apply = "provider.Resolve({e})"
+    opaque_apply_imports = _use("example.invalid/provider")
     carrier = "[]string{{e}}[0]"
     manifest = ("go.mod", "module example.invalid/items\n\ngo 1.22\n\nrequire {dependency}\n")
     settings = 'package routes\n\nconst serviceName = "reports"\n'

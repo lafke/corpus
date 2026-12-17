@@ -33,8 +33,9 @@ These are known limits of 0.1.0, stated so results are not read for more than th
   well on real code, and the reverse.
 - Derived cases are variations of a parent, not independent samples. About two thirds of the
   default suite is derived.
-- The `unknown` cases are one kind (a value from an unresolved provider) and not a sample of the
-  ambiguity in real code.
+- The `unknown` cases are four constructed kinds (see [generation](generation.md#unknown-cases))
+  and not a sample of the ambiguity in real code. Dynamic dispatch and framework-registered
+  middleware are not modeled.
 
 ## Labels
 
