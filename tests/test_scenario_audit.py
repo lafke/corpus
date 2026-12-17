@@ -148,3 +148,68 @@ def test_a_lambda_in_a_sink_captures_a_local_that_is_assigned_once():
                 "java", "servlet", "CWE-643", flow=flow, technique=technique, role="safe"
             )
     assert not found, found
+
+
+# ------------------------------------------------------------------------- values that fit a sink
+
+
+def test_a_numeric_sink_is_given_numbers():
+    """``int("daily")`` always fails, so a safe member built on it would not show a barrier."""
+    for technique in ("validated-input", "validated-return", "trusted-source"):
+        text = entry("python", "flask", "CWE-400", technique=technique, role="safe")
+        assert "daily" not in text and "reports" not in text, text
+        assert '"64"' in text
+
+
+@pytest.mark.parametrize(
+    ("language", "framework", "cwe", "constant"),
+    [
+        ("python", "flask", "CWE-611", "<items/>"),
+        ("python", "flask", "CWE-918", "https://example.invalid/items"),
+        ("python", "flask", "CWE-601", ' = "/items"'),
+        ("python", "flask", "CWE-95", '"1"'),
+        ("php", "laravel", "CWE-95", "'1;'"),
+        ("python", "flask", "CWE-502", '"N."'),
+    ],
+)
+def test_a_constant_is_a_value_the_sink_can_take(language, framework, cwe, constant):
+    text = entry(language, framework, cwe, technique="trusted-source", role="safe")
+    assert constant in text, text
+
+
+@pytest.mark.parametrize(
+    ("language", "framework", "cwe"),
+    [
+        ("python", "flask", "CWE-502"),
+        ("python", "flask", "CWE-347"),
+        ("java", "servlet", "CWE-502"),
+    ],
+)
+def test_an_opaque_payload_has_no_allow_list(language, framework, cwe):
+    """No one lists the tokens or serialized objects that a service accepts."""
+    d = DIALECTS[language]
+    sink = sink_for(d, d.frameworks[framework], cwe)
+    from corpus.generators.scenario.techniques import techniques_of
+
+    wanted = {"validated-input", "partial-validation", "validated-return"}
+    assert not wanted & set(techniques_of(sink))
+
+
+def test_a_partial_check_leaves_values_of_any_length_that_an_attacker_can_use():
+    """A check on short values only is bypassed by a long payload, which every weakness allows.
+
+    The first version skipped the check for values of eight characters or fewer, which cannot
+    carry an XML entity, a token or a regular expression attack.
+    """
+    text = entry("python", "flask", "CWE-89", technique="partial-validation")
+    assert "len(" in text and "< 32" in text and "> 8" not in text
+    safe = entry("python", "flask", "CWE-89", technique="partial-validation", role="safe")
+    assert '!= ""' in safe
+
+
+def test_length_limits_leave_room_for_real_payloads():
+    for control in ("nested-branch", "short-circuit"):
+        text = entry("python", "flask", "CWE-89", control=control)
+        assert "< 4096" in text and "256" not in text
+    text = entry("python", "flask", "CWE-89", technique="validated-input")
+    assert "> 4096" in text

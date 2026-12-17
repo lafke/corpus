@@ -252,7 +252,7 @@ def wrap(ctx: Ctx, control: str, v: str, core: Callable[[str, str], list[Line]],
     """``core`` placed inside the requested control flow. ``stop`` leaves the current function."""
     d = ctx.d
     nonempty = d.differs(v, d.q(""))
-    short = f"{d.size(v)} < 256"
+    short = f"{d.size(v)} < 4096"
     if control == "straight":
         return core(v, stop)
     if control == "branch":

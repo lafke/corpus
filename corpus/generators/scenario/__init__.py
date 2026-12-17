@@ -13,6 +13,7 @@ from dataclasses import replace
 
 from corpus.generators.scenario import languages, weaknesses
 from corpus.generators.scenario.model import Dialect, Framework, Sink
+from corpus.generators.scenario.values import with_values
 
 SCENARIO_VERSION = 2
 
@@ -36,6 +37,12 @@ def _load() -> dict[str, Dialect]:
                 name: replace(fw, sinks={**fw.sinks, **by_framework.get(name, {})})
                 for name, fw in dialect.frameworks.items()
             }
+    for language, dialect in found.items():
+        dialect.sinks = {c: with_values(language, c, s) for c, s in dialect.sinks.items()}
+        dialect.frameworks = {
+            name: replace(fw, sinks={c: with_values(language, c, s) for c, s in fw.sinks.items()})
+            for name, fw in dialect.frameworks.items()
+        }
     return found
 
 

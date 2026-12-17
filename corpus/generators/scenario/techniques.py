@@ -77,8 +77,17 @@ class Place:
     def set(self, name: str, expression: str, *tags: str) -> Line:
         return line(fill(self.d.assign, n=name, e=expression), *tags)
 
+    @property
+    def literal(self) -> str:
+        """The safe constant as the bare text that a barrier tag names."""
+        return self.sink.constant or self.d.constant
+
+    @property
+    def allowed(self) -> tuple[str, ...]:
+        return self.sink.allowed or self.d.allowed
+
     def constant(self) -> str:
-        return self.d.q(self.d.constant)
+        return self.d.q(self.literal)
 
     def discard(self, name: str) -> list[Line]:
         return [line(fill(self.d.discard, n=name))] if self.d.discard else []
@@ -86,9 +95,9 @@ class Place:
     def rejects(self, value: str) -> list[Line]:
         """Leave unless ``value`` is one of the listed constants."""
         d = self.d
-        condition = d.and_.join(d.differs(value, d.q(item)) for item in d.allowed)
+        condition = d.and_.join(d.differs(value, d.q(item)) for item in self.allowed)
         block = d.cond(condition, [line(self.stop)])
-        return [Line(block[0].text, 0, ("barrier:" + d.allowed[0],)), *block[1:]]
+        return [Line(block[0].text, 0, ("barrier:" + self.allowed[0],)), *block[1:]]
 
 
 def mitigation(p: Place, safe: bool) -> list[Line]:
@@ -97,7 +106,7 @@ def mitigation(p: Place, safe: bool) -> list[Line]:
 
 def overwrite(p: Place, safe: bool) -> list[Line]:
     kept, spare = p.ctx.names["chosen"], p.ctx.names["spare"]
-    target, tags = (kept, ("barrier:" + p.d.constant,)) if safe else (spare, ())
+    target, tags = (kept, ("barrier:" + p.literal,)) if safe else (spare, ())
     return [
         p.decl(kept, p.value, *p.ctx.hop(p.value, kept)),
         p.decl(spare, p.value),
@@ -116,7 +125,7 @@ def unreachable(p: Place, safe: bool) -> list[Line]:
 
 def trusted_source(p: Place, safe: bool) -> list[Line]:
     preset = p.ctx.names["preset"]
-    tags = ("barrier:" + p.d.constant,) if safe else ()
+    tags = ("barrier:" + p.literal,) if safe else ()
     declared = p.decl(preset, p.constant(), *tags)
     # Each member leaves the other value unread, which Go refuses to compile.
     unread = p.value if safe else preset
@@ -126,14 +135,18 @@ def trusted_source(p: Place, safe: bool) -> list[Line]:
 def validated_input(p: Place, safe: bool) -> list[Line]:
     if safe:
         return [*p.rejects(p.value), *p.use(p.value)]
-    too_long = f"{p.d.size(p.value)} > 256"
+    too_long = f"{p.d.size(p.value)} > 4096"
     return [*p.d.cond(too_long, [line(p.stop)]), *p.use(p.value)]
 
 
 def partial_validation(p: Place, safe: bool) -> list[Line]:
-    """The same check, made for every value or only for long ones."""
+    """The same check, made for every value or only for short ones.
+
+    A value of 32 characters or more skips it, and a payload may be that long for every weakness
+    that has one: an XML document, a token, a regular expression attack.
+    """
     d = p.d
-    guard = d.differs(p.value, d.q("")) if safe else f"{d.size(p.value)} > 8"
+    guard = d.differs(p.value, d.q("")) if safe else f"{d.size(p.value)} < 32"
     check = d.cond(guard, p.rejects(p.value))
     return [*check, *p.use(p.value)]
 
@@ -148,8 +161,8 @@ def validated_return(p: Place, safe: bool) -> list[Line]:
     keep = line(fill(d.ret, e=param))
     if safe:
         listed = line(fill(d.ret, e=param))
-        body = [*d.cond(d.equals(param, d.q(d.allowed[0])), [listed]), *fallback]
-        body[0] = Line(body[0].text, 0, ("barrier:" + d.allowed[0],))
+        body = [*d.cond(d.equals(param, d.q(p.allowed[0])), [listed]), *fallback]
+        body[0] = Line(body[0].text, 0, ("barrier:" + p.allowed[0],))
     else:
         body = [*d.cond(d.equals(param, d.q("")), fallback), keep]
     _picker(p, name, param, body)
@@ -162,7 +175,7 @@ def shadowing(p: Place, safe: bool) -> list[Line]:
     name, out = p.ctx.names["pick"], p.ctx.names["chosen"]
     _picker(p, name, p.value, [line(fill(p.d.ret, e=p.value))])
     argument = p.constant() if safe else p.value
-    tags = ("barrier:" + p.d.constant,) if safe else p.ctx.hop(p.value, name, out)
+    tags = ("barrier:" + p.literal,) if safe else p.ctx.hop(p.value, name, out)
     return [p.decl(out, f"{name}({argument})", *tags), *p.discard(p.value), *p.use(out)]
 
 
@@ -202,7 +215,7 @@ def safe_branch(p: Place, safe: bool) -> list[Line]:
     d, mode, out = p.d, p.ctx.names["flag"], p.ctx.names["chosen"]
     taken = p.constant() if safe else p.value
     other = p.value if safe else p.constant()
-    hit = [p.set(out, taken, *(("barrier:" + d.constant,) if safe else p.ctx.hop(p.value, out)))]
+    hit = [p.set(out, taken, *(("barrier:" + p.literal,) if safe else p.ctx.hop(p.value, out)))]
     return [
         p.decl(mode, d.q("summary")),
         p.decl(out, d.q("")),
@@ -262,7 +275,7 @@ def techniques_of(sink: Sink) -> tuple[str, ...]:
     """The techniques that decide something for ``sink``."""
     if not sink.taint:
         return ("mitigation", "unreachable")
-    dropped = set() if sink.weak else {"wrong-context"}
+    dropped = set(sink.skip) | (set() if sink.weak else {"wrong-context"})
     if not _repeatable(sink):
         dropped.add("decoy-sink")
     return tuple(t for t in TECHNIQUES if t not in dropped)

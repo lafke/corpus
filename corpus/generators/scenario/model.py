@@ -64,6 +64,12 @@ class Sink:
     responds: bool = False
     #: Imports of the mitigated form, when they differ; ``None`` means the same.
     good_imports: tuple[str, ...] | None = None
+    #: A value the operation can take safely, and values an allow-list would hold, where the
+    #: dialect's text values would not make sense, such as a number or a document.
+    constant: str = ""
+    allowed: tuple[str, ...] = ()
+    #: Techniques that mean nothing for this operation, such as an allow-list of tokens.
+    skip: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
