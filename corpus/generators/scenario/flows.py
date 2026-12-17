@@ -22,6 +22,8 @@ class Ctx:
     decls: list[list[Line]] = field(default_factory=list)
     imports: set[str] = field(default_factory=set)
     hops: int = 0
+    #: Statements of the asynchronous flow that the handler's framework needs, if any.
+    asynchronous: tuple[str, ...] = ()
 
     def hop(self, *names: str) -> tuple[str, ...]:
         """Tags for one line that the value passes, naming the carriers in order."""
@@ -101,7 +103,7 @@ def _recursion(ctx: Ctx, v: str):
     entered = ctx.hop(v, name)
     inside = ctx.hop(name, param)
     body = [
-        *d.cond(d.equals(count, "0"), [_returns(ctx, param, param)]),
+        *d.cond(d.equal_ints(count, "0"), [_returns(ctx, param, param)]),
         line(fill(d.ret, e=f"{name}({param}, {less})")),
     ]
     params = d.parameters(param) + ", " + fill(d.int_param, n=count)
@@ -187,7 +189,7 @@ def _statements(ctx: Ctx, v: str, templates: Sequence[str]):
 
 def _asynchronous(ctx: Ctx, v: str):
     ctx.imports.update(ctx.d.asynchronous_imports)
-    return _statements(ctx, v, ctx.d.asynchronous)
+    return _statements(ctx, v, ctx.asynchronous or ctx.d.asynchronous)
 
 
 def _promise(ctx: Ctx, v: str):

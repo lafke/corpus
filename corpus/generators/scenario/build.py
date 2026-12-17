@@ -7,6 +7,7 @@ file and a dependency manifest.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from corpus.generators.assemble import Program
@@ -109,7 +110,7 @@ def build(spec: Spec, role: str, seed: int = 0) -> Program:
     if spec.layout != "single" and not d.projects:
         raise ValueError(f"{spec.language} cases stay in one file")
     names = _names(d, spec, seed)
-    main = Ctx(d, names)
+    main = Ctx(d, names, asynchronous=framework.asynchronous)
     main.imports.update(framework.imports)
     safe = role == "safe"
     technique = TECHNIQUES[spec.safe_kind]
@@ -133,7 +134,7 @@ def build(spec: Spec, role: str, seed: int = 0) -> Program:
     in_signature = channel is not None and not channel.read
     source_hops = main.hop(raw) if in_signature else ()
 
-    service = Ctx(d, names, hops=0)
+    service = Ctx(d, names, hops=0, asynchronous=framework.asynchronous)
     repository = Ctx(d, names, hops=0)
     files: list[tuple[_File, Ctx, list[Line], str]] = []
     modules = spec.layout != "single"
@@ -179,7 +180,9 @@ def build(spec: Spec, role: str, seed: int = 0) -> Program:
             body += sink_part(main, value, framework.reject)
     else:
         ret = line(fill(d.ret, e=value), *flow_ctx.hop(value))
-        block = d.function(entry_fn, d.parameters(service_param), [*moved, ret])
+        # A flow that awaits can only live in an asynchronous function, and its caller waits.
+        awaits = any(re.search(r"\bawait\b", x.text) for x in moved)
+        block = d.function(entry_fn, d.parameters(service_param), [*moved, ret], awaits=awaits)
         block[0] = Line(d.module_prefix + block[0].text, 0, block[0].tags + inside)
         service.decls.append(block)
         main.hops = flow_ctx.hops
@@ -193,6 +196,8 @@ def build(spec: Spec, role: str, seed: int = 0) -> Program:
             )
         result = d.var("service_entry")
         call = fill(d.module_call, m=d.type_name("service"), f=entry_fn, args=raw)
+        if awaits:
+            call = fill(d.await_call, e=call)
         body.append(line(fill(d.decl, n=result, e=call), *crossing, *main.hop(entry_fn, result)))
         value = result
         if spec.layout == "layered":

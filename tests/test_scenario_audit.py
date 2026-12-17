@@ -10,7 +10,10 @@ import pytest
 
 from corpus.generators.scenario import DIALECTS, sink_for
 from corpus.generators.scenario.build import build
+from corpus.generators.scenario.techniques import TECHNIQUES
 from corpus.generators.spec import Spec
+from corpus.parsers import SEMANTIC_GRAMMARS, parse
+from corpus.validators.static import static_issues
 
 
 def program(
@@ -81,3 +84,67 @@ def test_fastapi_path_parameters_have_no_default():
     text = entry("python", "fastapi", "CWE-89", channel="path")
     assert "Path()" in text
     assert 'Path("")' not in text
+
+
+# ------------------------------------------------------------------------- coherent programs
+
+
+def static_problems(language, framework, cwe, **axes):
+    found = []
+    for path, text in program(language, framework, cwe, **axes).files.items():
+        if path.endswith(SEMANTIC_GRAMMARS[language][0]):
+            found += [str(i) for i in static_issues(language, path, parse(language, text))]
+    return found
+
+
+def test_go_declares_nothing_it_does_not_read():
+    found = []
+    for technique in TECHNIQUES:
+        for role in ("vulnerable", "safe"):
+            found += static_problems("go", "net-http", "CWE-89", technique=technique, role=role)
+    assert not found, found
+
+
+@pytest.mark.parametrize("language", ["java", "kotlin", "csharp", "go", "python", "ruby", "php"])
+def test_recursion_compares_an_integer_with_an_integer(language):
+    framework = next(iter(DIALECTS[language].frameworks))
+    assert not static_problems(language, framework, "CWE-89", flow="recursion")
+
+
+@pytest.mark.parametrize("language", ["javascript", "typescript"])
+@pytest.mark.parametrize("flow", ["async", "promise"])
+def test_awaited_flows_live_in_async_functions(language, flow):
+    for layout in ("single", "service", "layered"):
+        assert not static_problems(language, "express", "CWE-89", flow=flow, layout=layout)
+    service = program(language, "express", "CWE-89", flow=flow, layout="service").files
+    text = next(t for p, t in service.items() if "service" in p)
+    assert "export async function" in text
+    handler = entry(language, "express", "CWE-89", flow=flow, layout="service")
+    assert "await prepareEntry(" in handler
+
+
+def test_websocket_handlers_await_instead_of_starting_a_loop():
+    """``asyncio.run`` inside a running event loop raises, so the sink would not be reached."""
+    for layout in ("single", "service"):
+        files = program(
+            "python", "websockets", "CWE-89", channel="websocket", flow="async", layout=layout
+        ).files
+        assert not any("asyncio.run" in text for text in files.values())
+        assert not static_problems(
+            "python", "websockets", "CWE-89", channel="websocket", flow="async", layout=layout
+        )
+    service = program(
+        "python", "websockets", "CWE-89", channel="websocket", flow="async", layout="service"
+    ).files
+    assert "async def prepare_entry" in next(t for p, t in service.items() if "service" in p)
+
+
+def test_a_lambda_in_a_sink_captures_a_local_that_is_assigned_once():
+    """Java rejects a lambda over a variable that changes; a reassigning flow must not feed one."""
+    found = []
+    for technique in ("mitigation", "overwrite", "safe-branch", "context-sensitive"):
+        for flow in ("reassignment", "direct"):
+            found += static_problems(
+                "java", "servlet", "CWE-643", flow=flow, technique=technique, role="safe"
+            )
+    assert not found, found

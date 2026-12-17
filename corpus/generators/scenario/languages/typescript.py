@@ -8,6 +8,7 @@ class TypeScript(JavaScript):
 
     func = "function {name}({params}): string {"
     proc = "async function {name}({params}): Promise<void> {"
+    async_func = "async function {name}({params}): Promise<string> {"
     param = "{n}: string"
     int_param = "{n}: number"
     closure = "const {f} = (): string => {e};"

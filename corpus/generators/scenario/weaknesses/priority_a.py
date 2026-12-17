@@ -289,7 +289,7 @@ JAVA = {
         "evaluate",
         _JAVA_XPATH + 'xpath.evaluate("//item[@name=\'" + {v} + "\']", '
         'new org.xml.sax.InputSource("items.xml"));',
-        _JAVA_XPATH + "xpath.setXPathVariableResolver(name -> {v});\n"
+        _JAVA_XPATH + "var bound = {v};\nxpath.setXPathVariableResolver(name -> bound);\n"
         'xpath.evaluate("//item[@name=$name]", new org.xml.sax.InputSource("items.xml"));',
         "xpath-variable",
         good_api="XPathVariableResolver",

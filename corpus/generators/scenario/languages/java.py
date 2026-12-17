@@ -10,6 +10,7 @@ class Java(Dialect):
     for_ = "for (var {i} : {c}) {"
     catch = "} catch (Exception error) {"
     eq = "{a}.equals({b})"
+    int_eq = "{a} == {b}"
     ne = "!{a}.equals({b})"
     length = "{v}.length()"
     list_of = "java.util.List.of({a}, {b})"

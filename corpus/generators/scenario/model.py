@@ -74,6 +74,8 @@ class Framework:
     template: str
     channels: dict[str, Channel]
     imports: tuple[str, ...] = ()
+    #: Statements of the asynchronous flow where the dialect's own would not run in the handler.
+    asynchronous: tuple[str, ...] = ()
     #: Leaves the handler early, and answers normally; empty when the handler just ends.
     reject: str = "return;"
     done: str = ""
@@ -135,6 +137,11 @@ class Dialect:
     index = "{c}[{i}]"
     func = "function {name}({params}) {"
     proc = "function {name}({params}) {"
+    #: A function that awaits, and the call that waits for it; empty when the language has none.
+    async_func = ""
+    await_call = "await {e}"
+    #: Comparison of two integers, where ``eq`` is meant for strings.
+    int_eq = ""
     param = "{n}"
     int_param = "{n}"
     log = "console.log({v});"
@@ -251,6 +258,9 @@ class Dialect:
     def differs(self, a: str, b: str) -> str:
         return fill(self.ne, a=a, b=b)
 
+    def equal_ints(self, a: str, b: str) -> str:
+        return fill(self.int_eq or self.eq, a=a, b=b)
+
     def size(self, v: str) -> str:
         return fill(self.length, v=v)
 
@@ -282,6 +292,14 @@ class Dialect:
     def parameters(self, *names: str) -> str:
         return ", ".join(fill(self.param, n=name) for name in names)
 
-    def function(self, name: str, params: str, body: Sequence[Line], *, returns: bool = True):
-        header = fill(self.func if returns else self.proc, name=name, params=params)
-        return self.block(header, body, "def:" + name)
+    def function(
+        self,
+        name: str,
+        params: str,
+        body: Sequence[Line],
+        *,
+        returns: bool = True,
+        awaits: bool = False,
+    ):
+        template = self.async_func if awaits else (self.func if returns else self.proc)
+        return self.block(fill(template, name=name, params=params), body, "def:" + name)

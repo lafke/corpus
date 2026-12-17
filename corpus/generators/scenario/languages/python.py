@@ -23,6 +23,7 @@ class Python(Dialect):
     and_ = " and "
     func = "def {name}({params}):"
     proc = "def {name}({params}):"
+    async_func = "async def {name}({params}):"
     log = "print({v})"
     closure = "{f} = lambda: {e}"
     callback = "list(map(lambda entry: entry, [{v}]))[0]"
@@ -166,6 +167,7 @@ def _websockets() -> Framework:
         {"websocket": Channel("str(await websocket.recv())")},
         reject="return",
         done='await websocket.send("ok")',
+        asynchronous=("{n} = await asyncio.sleep(0, {v})",),
         dependency="websockets",
     )
 

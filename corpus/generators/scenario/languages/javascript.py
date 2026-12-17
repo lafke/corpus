@@ -10,6 +10,7 @@ class JavaScript(Dialect):
 
     decl = "let {n} = {e};"
     proc = "async function {name}({params}) {"
+    async_func = "async function {name}({params}) {"
     asynchronous = ("const {n} = await (async (entry) => entry)({v});",)
     promise = ("const {n} = await Promise.resolve({v}).then((entry) => entry);",)
     module_prefix = "export "

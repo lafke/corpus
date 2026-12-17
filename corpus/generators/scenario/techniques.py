@@ -118,7 +118,9 @@ def trusted_source(p: Place, safe: bool) -> list[Line]:
     preset = p.ctx.names["preset"]
     tags = ("barrier:" + p.d.constant,) if safe else ()
     declared = p.decl(preset, p.constant(), *tags)
-    return [declared, *p.discard(p.value), *p.use(preset if safe else p.value)]
+    # Each member leaves the other value unread, which Go refuses to compile.
+    unread = p.value if safe else preset
+    return [declared, *p.discard(unread), *p.use(preset if safe else p.value)]
 
 
 def validated_input(p: Place, safe: bool) -> list[Line]:
