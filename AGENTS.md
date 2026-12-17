@@ -43,11 +43,14 @@ redefine them here. This file applies them: see [Rules](#rules).
     per weakness), and `transforms/` (`base.py` framework, `rules.py`, `chain.py`).
     `frameworks.py` holds the Flask, Django, FastAPI and command line scaffolds.
   - `validators/`: per-case checks (`record.py`, `paths.py`, `syntax.py`, `secrets.py`,
-    `hints.py`, `realization.py`) and the whole-corpus check (`corpus.py`).
+    `hints.py`, `realization.py`), the scenario checks (`scenario.py`, `static.py`, and
+    `reading.py`, an independent reader that does not use the generator's tables), the check that
+    a label is not in what a tool reads (`leakage.py`) and the whole-corpus check (`corpus.py`).
   - `pipelines/`: configuration (`config.py`), generation with shards, checkpoints and resume
     (`generate.py`, `layout.py`, `dedupe.py`, `files.py`), progress, statistics, and reading a
     corpus or export back (`source.py`).
-  - `exporters/`: JSONL export and manifests. `adapters/`: layouts for other tools (`tree.py`).
+  - `exporters/`: JSONL export and manifests. `adapters/`: layouts for other tools (`tree.py`)
+    and the evaluation metadata (`metadata.py`), which is never part of a tree export.
   - `suites/`: suite definitions (TOML).
   - `cli.py`: the `corpus` command.
 - `tests/`: unit, integration and property-based tests.

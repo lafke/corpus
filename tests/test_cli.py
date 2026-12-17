@@ -222,3 +222,14 @@ def test_the_manifest_command_refuses_an_incomplete_corpus(tmp_path, capsys):
     )
     code, _, err = run(capsys, "manifest", out)
     assert code == 2 and "not a complete corpus" in err
+
+
+def test_export_metadata_writes_the_evaluation_metadata_apart_from_the_tree(tmp_path, capsys):
+    corpus = generated(tmp_path, capsys)
+    code, out, err = run(capsys, "export", corpus, "--format", "metadata", "--out", tmp_path / "m")
+    assert code == 0, err
+    assert "(metadata)" in out
+    assert sorted(p.name for p in (tmp_path / "m").iterdir()) == [
+        "eval-metadata.jsonl",
+        "manifest.json",
+    ]

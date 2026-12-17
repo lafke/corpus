@@ -26,7 +26,7 @@
   "properties": {
     "manifest_version": { "const": 1 },
     "kind": { "enum": ["corpus", "export"] },
-    "format": { "enum": ["shards", "jsonl", "tree"] },
+    "format": { "enum": ["shards", "jsonl", "tree", "metadata"] },
     "corpus_version": { "type": "string", "minLength": 1 },
     "schema_version": { "type": "integer", "minimum": 1 },
     "generator_version": { "type": "string", "minLength": 1 },

@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from corpus import __version__
+from corpus.adapters.metadata import export_metadata
 from corpus.adapters.tree import export_tree
 from corpus.exporters.base import ExportError
 from corpus.exporters.jsonl import export_jsonl
@@ -137,7 +138,12 @@ def build_parser() -> argparse.ArgumentParser:
     exp = commands.add_parser("export", help="export a corpus")
     exp.add_argument("path", type=Path, help="corpus directory")
     exp.add_argument("--out", type=Path, required=True)
-    exp.add_argument("--format", choices=["jsonl", "tree"], default="jsonl", help="export layout")
+    exp.add_argument(
+        "--format",
+        choices=["jsonl", "tree", "metadata"],
+        default="jsonl",
+        help="export layout; metadata is the evaluation metadata, never given to a tool",
+    )
     exp.add_argument("--split", action="append", choices=SPLITS, help="only this split")
     exp.add_argument("--include-holdout", action="store_true")
     exp.add_argument("--force", action="store_true", help="replace an earlier export")
@@ -384,7 +390,7 @@ def cmd_export(args: argparse.Namespace) -> int:
     layout = Layout(args.path)
     if not layout.is_corpus():
         raise NotACorpus(f"{args.path} has no run.json; export reads a corpus directory")
-    export = export_tree if args.format == "tree" else export_jsonl
+    export = {"tree": export_tree, "metadata": export_metadata}.get(args.format, export_jsonl)
     manifest = export(
         layout,
         args.out,

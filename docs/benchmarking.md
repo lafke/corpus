@@ -27,6 +27,44 @@ expectations.jsonl          id, cwe, category, status, expected_locations, locat
 manifest.json               versions, configuration, counts, sha256 of every file
 ```
 
+### Evaluation metadata
+
+`corpus export --format metadata` writes a second export of the same corpus:
+
+```
+eval-metadata.jsonl         one record per case, joined to the tree export by id
+manifest.json               the same config_hash as the tree export, and the sha256 of the file
+```
+
+It is separate on purpose. A tree export holds only `cases/`, `index.jsonl`, `expectations.jsonl` and
+`manifest.json`, and a loader that checks every file of the directory against the manifest
+refuses any other file. Lafke benchmarks does so: a copy of its `loadExport` refused a tree
+directory with `eval-metadata.jsonl` added (`not in the manifest`) and loaded the tree export
+without it. The metadata is for analysing results by slice. A tool is never given it.
+
+| Field | Meaning |
+| --- | --- |
+| `id`, `content_hash`, `structure_hash` | The join keys to the tree export. |
+| `language`, `framework`, `cwe`, `category` | What the case is about. |
+| `input_channel`, `data_flow`, `control_flow` | How the value reaches the operation. |
+| `project_structure` | `single`, `service` or `layered`; `multi-file` for a classic case with several files. |
+| `hard_negative_category` | The contrast technique when it is a hard negative, else `null`. |
+| `scenario_family` | The template family used by [group_by](data-governance.md). |
+| `transformation` | The rules applied to the parent, in order. |
+| `unknown_reason` | What an `unknown` case leaves out, else `null`. |
+| `label`, `label_basis`, `review_status` | The expectation, why it holds, and whether a person reviewed it. |
+| `generation`, `pair_id`, `parent_id`, `split`, `split_group` | Lineage and split. |
+
+The tree export checks, per case, that no label leaks into what a tool reads: `index.jsonl` has no
+expectation key, and no file path or file text repeats the case's weakness, ids, technique,
+unknown reason, or the word `vulnerable` (`validators/leakage.py`; `hints.py` checks the other label
+words in names and comments). An export
+that fails is refused. This is a check of the generator's output, not a proof that a tool cannot
+infer a label from the code.
+
+A tree export of the scenario generator (`generate --generator scenario --language python`,
+1,712 cases) was loaded by a copy of the loader of Lafke benchmarks. Only loading was run.
+
 No adapter has been checked against a benchmark runner. Compatibility with Lafke benchmarks or
 with any other runner is not claimed; an adapter for a specific runner would be a module under
 `adapters/` that changes the layout only.

@@ -25,6 +25,7 @@ from corpus.hashing import canonical_json, sha256_hex
 from corpus.pipelines.files import AtomicWriter, atomic_write, child
 from corpus.pipelines.layout import Layout
 from corpus.pipelines.stats import compute_stats
+from corpus.validators.leakage import index_leaks, source_leaks
 from corpus.validators.paths import safe_join
 
 KNOWN = ("cases", "index.jsonl", "expectations.jsonl")
@@ -77,6 +78,9 @@ def export_tree(
 
         def stream() -> Iterator[dict[str, Any]]:
             for case in selected_cases(layout, splits, include_holdout):
+                leaks = [*source_leaks(case), *index_leaks(index_record(case))]
+                if leaks:
+                    raise ExportError(f"case {case['id']}: the label leaks: {leaks[0].message}")
                 root = child(out, "cases", case["id"])
                 for file in case["files"]:
                     try:
