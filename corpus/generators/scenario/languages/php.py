@@ -20,6 +20,8 @@ class Php(Dialect):
     reference = ("{p}Ref =& {v};", "{n} = {p}Ref;")
     record = "{n} = (object) ['data' => {v}];"
     field_of = "{o}->data"
+    record_pair = "{n} = (object) ['data' => {a}, 'label' => {b}];"
+    field_pair = "{o}->label"
     holder = (
         "class {cls} {",
         "    public $data;",

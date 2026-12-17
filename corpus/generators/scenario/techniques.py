@@ -211,6 +211,20 @@ def independent_element(p: Place, safe: bool) -> list[Line]:
     return [declared, *used]
 
 
+def independent_field(p: Place, safe: bool) -> list[Line]:
+    """An object holds the input in one field and a constant in another; one field is used."""
+    d, box = p.d, p.ctx.names["holder"]
+    p.ctx.imports.update(d.record_imports)
+    if d.record_pair_decl:
+        p.ctx.decls.append([line(text) for text in d.record_pair_decl.split("\n")])
+    built = line(fill(d.record_pair, n=box, a=p.value, b=p.constant()), *p.ctx.hop(p.value, box))
+    field = fill(d.field_pair if safe else d.field_of, o=box)
+    used = p.use(field)
+    if safe:
+        used = [_with(x, "barrier:" + field) if "operand" in x.tags else x for x in used]
+    return [built, *used]
+
+
 def safe_branch(p: Place, safe: bool) -> list[Line]:
     d, mode, out = p.d, p.ctx.names["flag"], p.ctx.names["chosen"]
     taken = p.constant() if safe else p.value
@@ -263,6 +277,7 @@ TECHNIQUES: dict[str, Technique] = {
     "shadowing": shadowing,
     "context-sensitive": context_sensitive,
     "independent-element": independent_element,
+    "independent-field": independent_field,
     "safe-branch": safe_branch,
     "unrelated-sink": unrelated_sink,
     "decoy-sink": decoy_sink,

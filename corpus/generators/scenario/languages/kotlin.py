@@ -36,6 +36,8 @@ class Kotlin(Dialect):
     asynchronous = ("val {n} = kotlinx.coroutines.runBlocking { {v} }",)
     record = "val {n} = Pair({v}, {v}.length)"
     field_of = "{o}.first"
+    record_pair = "val {n} = Pair({a}, {b})"
+    field_pair = "{o}.second"
     map_of = "mapOf({k} to {v})"
     map_get = "{m}.getValue({k})"
     holder = ("class {cls}(val data: String)",)

@@ -30,6 +30,7 @@ class Python(Dialect):
     asynchronous = ("{n} = asyncio.run(asyncio.sleep(0, {v}))",)
     asynchronous_imports = ("import asyncio",)
     record = "{n} = types.SimpleNamespace(data={v})"
+    record_pair = "{n} = types.SimpleNamespace(data={a}, label={b})"
     record_imports = ("import types",)
     map_of = "{{k}: {v}}"
     map_get = "{m}[{k}]"

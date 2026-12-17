@@ -11,8 +11,8 @@ group_by = "unit"
 shard_units = 20
 techniques = [
     "overwrite", "unreachable", "trusted-source", "validated-input", "partial-validation",
-    "validated-return", "shadowing", "context-sensitive", "independent-element", "safe-branch",
-    "unrelated-sink", "decoy-sink", "wrong-context",
+    "validated-return", "shadowing", "context-sensitive", "independent-element",
+    "independent-field", "safe-branch", "unrelated-sink", "decoy-sink", "wrong-context",
 ]
 
 [ratios]

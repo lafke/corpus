@@ -90,8 +90,9 @@ language has another requested one.
 
 A hard negative is a `safe` member that keeps the dangerous call in sight: the value is
 overwritten, the call is unreachable, the data is trusted or validated, a sanitized value is
-returned, an inner name shadows the input, another element or field is used, the branch is not
-taken, or the call receives a constant. `decoy-sink` makes the same dangerous call twice, once with
+returned, an inner name shadows the input, another element of a list (`independent-element`) or
+another field of an object (`independent-field`) is used, the branch is not taken, or the call
+receives a constant. `decoy-sink` makes the same dangerous call twice, once with
 a constant, so that only one of the two lines is a correct finding. `partial-validation` and `wrong-context` are `vulnerable`
 and `safe` pairs in which a defence is present in both members and only one is enough.
 

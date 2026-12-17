@@ -28,6 +28,8 @@ class CSharp(Dialect):
     reference = ("ref var {p}Ref = ref {v};", "var {n} = {p}Ref;")
     record = "var {n} = new { Data = {v} };"
     field_of = "{o}.Data"
+    record_pair = "var {n} = new { Data = {a}, Label = {b} };"
+    field_pair = "{o}.Label"
     map_of = "new System.Collections.Generic.Dictionary<string, string> { [{k}] = {v} }"
     map_get = "{m}[{k}]"
     holder = (

@@ -30,6 +30,9 @@ class Java(Dialect):
     record_decl = "record Box(String data) {}"
     record = "var {n} = new Box({v});"
     field_of = "{o}.data()"
+    record_pair_decl = "record Slot(String data, String label) {}"
+    record_pair = "var {n} = new Slot({a}, {b});"
+    field_pair = "{o}.label()"
     map_of = "java.util.Map.of({k}, {v})"
     map_get = "{m}.get({k})"
     holder = (

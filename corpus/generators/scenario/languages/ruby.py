@@ -37,6 +37,8 @@ class Ruby(Dialect):
     asynchronous = ("{n} = Thread.new({v}) { |entry| entry }.value",)
     record = "{n} = Struct.new(:data).new({v})"
     field_of = "{o}.data"
+    record_pair = "{n} = Struct.new(:data, :label).new({a}, {b})"
+    field_pair = "{o}.label"
     map_of = "{ {k} => {v} }"
     map_get = "{m}[{k}]"
     holder = (

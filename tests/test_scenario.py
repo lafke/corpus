@@ -6,6 +6,7 @@ import pytest
 
 from corpus.generators.scenario import DIALECTS
 from corpus.generators.scenario import space as scenario_space
+from corpus.generators.scenario.build import build
 from corpus.generators.scenario.flows import CONTROLS
 from corpus.generators.scenario.techniques import HARD_NEGATIVES
 from corpus.generators.unit import Settings, unit_cases
@@ -197,3 +198,24 @@ def test_react_cases_stay_in_one_component():
     """A hook may only be called by a component, so TSX has no service or repository file."""
     layouts = {layout for family in families("tsx") for _, layout in family.routes}
     assert layouts == {"single"}
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_independent_field_pairs_differ_only_in_the_field_that_is_read(language):
+    """The same object holds the input in one field and a constant in the other."""
+    d = DIALECTS[language]
+    found = 0
+    for family in families(language, techniques="independent-field"):
+        spec = family.decode(0)
+        unsafe, safe = (build(spec, role, 0) for role in ("vulnerable", "safe"))
+        a, b = (next(iter(p.files.values())) for p in (unsafe, safe))
+        names = {p.features["spec"] for p in (unsafe, safe)}
+        assert len(names) == 1
+        # the two members declare the pair identically and read its two fields
+        assert d.field_pair.replace("{o}", "") in "".join(safe.files.values())
+        assert d.field_pair.replace("{o}", "") not in "".join(unsafe.files.values())
+        assert a != b or len(unsafe.files) > 1
+        found += 1
+        if found == 3:
+            break
+    assert found

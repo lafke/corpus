@@ -50,6 +50,8 @@ class Go(Dialect):
     reference = ("{p}Ref := &{v}", "{n} := *{p}Ref")
     record = "{n} := struct{ Data string }{Data: {v}}"
     field_of = "{o}.Data"
+    record_pair = "{n} := struct{ Data string; Label string }{Data: {a}, Label: {b}}"
+    field_pair = "{o}.Label"
     map_of = "map[string]string{{k}: {v}}"
     map_get = "{m}[{k}]"
     holder = ("type {cls} struct {", "    data string", "}")

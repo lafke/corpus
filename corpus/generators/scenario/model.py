@@ -164,6 +164,10 @@ class Dialect:
     record = "const {n} = { data: {v} };"
     field_of = "{o}.data"
     record_decl = ""
+    #: A record of two fields, ``{a}`` in the first and ``{b}`` in the second, and the second one.
+    record_pair = "const {n} = { data: {a}, label: {b} };"
+    field_pair = "{o}.label"
+    record_pair_decl = ""
     record_imports: tuple[str, ...] = ()
     closure_imports: tuple[str, ...] = ()
     log_imports: tuple[str, ...] = ()
