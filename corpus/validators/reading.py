@@ -70,7 +70,16 @@ LITERAL_FUNCTIONS = frozenset(
 )
 RETURNS = frozenset({"return_statement", "return_expression", "return"})
 IDENTIFIERS = frozenset(
-    {"identifier", "name", "field_identifier", "property_identifier", "instance_variable"}
+    {
+        "identifier",
+        "name",
+        "field_identifier",
+        "property_identifier",
+        "instance_variable",
+        # `{ entry }` names the value `entry`, in a pattern and in an object literal
+        "shorthand_property_identifier",
+        "shorthand_property_identifier_pattern",
+    }
 )
 #: Subtrees that name types, annotations or modifiers, not values.
 NOT_VALUES = frozenset(
@@ -96,6 +105,8 @@ NOT_VALUES = frozenset(
 #: A constructor call makes an object that holds its arguments; no summary is needed.
 CONSTRUCTORS = frozenset({"object_creation_expression", "new_expression"})
 ARGUMENTS = frozenset({"argument_list", "arguments", "value_arguments"})
+#: A component used as an element: ``<Frame entry={value} />``.
+JSX_CALLS = frozenset({"jsx_self_closing_element", "jsx_opening_element"})
 BRANCHES = frozenset(
     {
         "if_statement",
@@ -411,6 +422,8 @@ class Reader:
                 self._literal(node, state)
             elif node.type in CALLS:
                 self._call(node, state, flow)
+            elif node.type in JSX_CALLS:
+                self._component(node, state, flow)
             elif node.type in RETURNS and _nearest_function(node).id == function.node.id:
                 flow.returns = flow.returns or any(
                     self._returns_taint(v, state) for v in node.named_children
@@ -523,6 +536,19 @@ class Reader:
         if any(mark in head for mark in (".", "->", "[", "::")):
             return [_text(left[-1])]  # a member or an element: the last name is the field
         return [_text(n) for n in left if _text(n) != "_"]
+
+    def _component(self, node: Node, state: set[str], flow: Flow) -> None:
+        """A JSX element is a call of the component: its attributes are the props, one object."""
+        named = node.child_by_field_name("name")
+        name = _text(named) if named is not None else ""
+        attributes = [c for c in node.named_children if c.type == "jsx_attribute"]
+        if name not in self.functions or not any(self.taint(a, state) for a in attributes):
+            return
+        for function in self.functions[name]:
+            if function.params:
+                flow.passes.setdefault((function.path, function.node.start_byte), set()).add(
+                    function.params[0]
+                )
 
     def _call(self, node: Node, state: set[str], flow: Flow) -> None:
         name, args = _call_parts(node)

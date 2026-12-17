@@ -21,7 +21,7 @@ These are known limits of 0.1.0, stated so results are not read for more than th
 - Projects are at most a handler, a middleware, a service, a repository, a settings file and a
   dependency manifest. The `middleware` file is a stage of the call chain that the handler calls.
   It is not registered with a framework, so a framework's own middleware order, decorators and
-  filters are not modeled. There are no model or utility files, and no case has two independent
+  filters are not modeled. A TSX case is one file: the child component is declared beside its parent. There are no model or utility files, and no case has two independent
   inputs.
 - Dependency injection passes a provider as a value. No framework container is used.
 - Several new weaknesses have one form per language, and several are absent from a language.

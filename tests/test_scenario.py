@@ -272,3 +272,20 @@ def test_the_reexport_layout_imports_the_service_from_a_module_that_only_reexpor
 @pytest.mark.parametrize("language", ["go", "java", "csharp", "kotlin", "ruby", "php", "tsx"])
 def test_a_language_without_a_reexport_statement_has_no_reexport_layout(language):
     assert not any(True for _ in families(language, layouts="reexport"))
+
+
+def test_the_child_component_flow_holds_the_sink_in_a_component_that_gets_the_value_as_a_prop():
+    found = 0
+    for family in families("tsx", flows="child-component"):
+        spec = family.decode(0)
+        text = next(iter(build(spec, "vulnerable", 0).files.values()))
+        assert "<EntryFrame " in text and "function EntryFrame(" in text
+        assert text.index("function EntryFrame") < text.index("export function Handler")
+        assert not problems(spec), spec.key
+        found += 1
+    assert found >= 2
+
+
+def test_only_a_language_with_components_has_the_child_component_flow():
+    assert not any(True for _ in families("python", flows="child-component"))
+    assert not any(True for _ in families("javascript", flows="child-component"))

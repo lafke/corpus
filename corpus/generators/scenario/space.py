@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 from corpus.generators.scenario import DIALECTS, sink_for, weaknesses_of
 from corpus.generators.scenario.build import LAYOUTS
-from corpus.generators.scenario.flows import CONTROLS, SINK_FUNCTION, flows_of
+from corpus.generators.scenario.flows import COMPONENT_FLOW, CONTROLS, SINK_FUNCTION, flows_of
 from corpus.generators.scenario.techniques import HARD_NEGATIVES, techniques_of
 from corpus.generators.spec import Spec
 
@@ -89,7 +89,7 @@ def known(language: str) -> dict[str, tuple[str, ...]]:
     return {
         "frameworks": tuple(d.frameworks),
         "channels": tuple(sorted(channels)),
-        "flows": (*flows_of(d), SINK_FUNCTION),
+        "flows": (*flows_of(d), SINK_FUNCTION, *((COMPONENT_FLOW,) if d.component_call else ())),
         "controls": CONTROLS,
         "techniques": ("mitigation", *HARD_NEGATIVES),
         "layouts": LAYOUTS,
@@ -115,6 +115,8 @@ def families(language: str, cwe: str, choice: Choice) -> list[Family]:
         routes = [(flow, layout) for flow in flows_of(d) for layout in layouts]
         if not sink.responds:
             routes.append((SINK_FUNCTION, "single"))
+        elif d.component_call:
+            routes.append((COMPONENT_FLOW, "single"))
         routes = [
             (flow, layout)
             for flow, layout in routes

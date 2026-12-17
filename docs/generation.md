@@ -78,7 +78,7 @@ generators write.
 | Axis | Values |
 | --- | --- |
 | `channels` | `query`, `path`, `json`, `form`, `header`, `cookie`, `upload`, `env`, `argv`, `stdin`, `websocket` |
-| `flows` | `direct`, local chains, reassignment, return values, several calls, recursion, collections, maps, object properties, class fields, dependency injection, closures, callbacks, asynchronous calls, promises, references, hooks, `sink-function` |
+| `flows` | `direct`, local chains, reassignment, return values, several calls, recursion, collections, maps, object properties, class fields, dependency injection, closures, callbacks, asynchronous calls, promises, references, hooks, `sink-function`, and for TSX `child-component` (the sink is in a child component that gets the value as a prop) |
 | `controls` | `straight`, `branch`, `nested-branch`, `switch`, `loop`, `early-return`, `exception`, `short-circuit` |
 | `techniques` | `mitigation` and the hard negatives below |
 | `layouts` | `single` file, `service` (two files), `layered` (handler, service, repository, settings and a dependency manifest), `pipeline` (`layered` with a middleware file that the value passes before the service), `reexport` (`layered` where the handler imports the service from a module that only re-exports it; Python, JavaScript and TypeScript) |

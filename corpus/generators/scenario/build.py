@@ -18,7 +18,7 @@ from corpus.generators.assemble import Program
 from corpus.generators.names import pick_names
 from corpus.generators.rng import DetRandom
 from corpus.generators.scenario import DIALECTS, sink_for
-from corpus.generators.scenario.flows import SINK_FUNCTION, Ctx, run_flow, wrap
+from corpus.generators.scenario.flows import COMPONENT_FLOW, SINK_FUNCTION, Ctx, run_flow, wrap
 from corpus.generators.scenario.model import Dialect, Line, fill, line
 from corpus.generators.scenario.techniques import TECHNIQUES, Place
 from corpus.generators.scenario.unknowns import GATES, HELPER, PROVIDER, reasons_of
@@ -27,6 +27,8 @@ from corpus.generators.spec import Spec
 LAYOUTS = ("single", "service", "layered", "pipeline", "reexport")
 #: Layouts in which a repository holds the sink.
 HOLDS_SINK = ("layered", "pipeline", "reexport")
+#: Flows in which the sink sits in a function or component of its own that gets the value.
+SINKED = (SINK_FUNCTION, COMPONENT_FLOW)
 ROLES = ("vulnerable", "safe", "unknown")
 
 
@@ -115,7 +117,7 @@ def build(spec: Spec, role: str, seed: int = 0, reason: str = "") -> Program:
     sink = sink_for(d, framework, spec.cwe)
     if sink is None:
         raise ValueError(f"{spec.cwe} does not apply to {spec.language}/{spec.framework}")
-    if spec.layout in HOLDS_SINK and (sink.responds or spec.flow == SINK_FUNCTION):
+    if spec.layout in HOLDS_SINK and (sink.responds or spec.flow in SINKED):
         raise ValueError("this sink cannot leave the handler")
     if spec.layout != "single" and not d.projects:
         raise ValueError(f"{spec.language} cases stay in one file")
@@ -189,7 +191,7 @@ def build(spec: Spec, role: str, seed: int = 0, reason: str = "") -> Program:
     service_param = d.var("given_text") if modules else ""
     if modules:
         value = service_param
-    if spec.flow != SINK_FUNCTION:
+    if spec.flow not in SINKED:
         start = value
         if modules:
             main.hops = flow_ctx.hops
@@ -224,6 +226,15 @@ def build(spec: Spec, role: str, seed: int = 0, reason: str = "") -> Program:
             block = d.function(
                 name, d.parameters(param), sink_part(main, param, d.stop), returns=False
             )
+            block[0] = Line(block[0].text, 0, block[0].tags + inside)
+            main.decls.append(block)
+            body.append(call)
+        elif spec.flow == COMPONENT_FLOW:
+            name, param = d.type_name("entry_frame"), names["param"]
+            call = line(fill(d.component_call, name=name, n=param, v=value), *main.hop(value, name))
+            inside = main.hop(name, param)
+            header = fill(d.component_func, name=name, params=fill(d.component_params, n=param))
+            block = d.block(header, sink_part(main, param, framework.reject), "def:" + name)
             block[0] = Line(block[0].text, 0, block[0].tags + inside)
             main.decls.append(block)
             body.append(call)

@@ -168,3 +168,21 @@ def test_scenario_validation_applies_the_static_rules_to_every_file():
     case = copy.deepcopy(case)
     case["files"][0]["content"] += "\ndef plain():\n    await run()\n"
     assert "scope" in {i.code for i in scenario_issues(case)}
+
+
+def test_a_prop_that_is_not_the_input_contradicts_a_vulnerable_component():
+    from corpus.generators.scenario import space
+    from corpus.generators.unit import Settings, unit_cases
+
+    family = space.families("tsx", "CWE-79", space.Choice(flows=("child-component",)))[0]
+    case = unit_cases(family.decode(0), Settings(seed=3, unknown_every=1), "development")[0]
+    assert case["expected"]["status"] == "vulnerable" and not messages(case)
+    jsx = next(
+        line.strip()
+        for f in case["files"]
+        for line in f["content"].split("\n")
+        if "<EntryFrame" in line
+    )
+    prop = jsx.split(" ")[2].split("=")[0]
+    cut = edited(case, jsx, f'return <EntryFrame {prop}={{"constant"}} />;')
+    assert any("does not reach" in m for m in messages(cut))

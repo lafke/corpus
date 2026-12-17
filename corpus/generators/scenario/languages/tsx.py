@@ -19,6 +19,9 @@ class Tsx(TypeScript):
     }
     extra_flow_imports = ('import { useMemo, useState } from "react";',)
     module_import = 'import { {f} } from "./{m}";'
+    component_func = "function {name}({params}) {"
+    component_params = "{ {n} }: { {n}: string }"
+    component_call = "return <{name} {n}={{v}} />;"
 
 
 _REACT = Framework(

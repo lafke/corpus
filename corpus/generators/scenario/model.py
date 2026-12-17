@@ -206,6 +206,11 @@ class Dialect:
     #: Another source file of the same case: its text, how it is imported and called.
     module = "{imports}\n\n{decls}\n"
     module_import = ""
+    #: A child component that holds the sink and receives the value as a prop: the props of its
+    #: signature, and the statement that renders it. Empty where the language has no components.
+    component_func = ""
+    component_params = ""
+    component_call = ""
     #: A statement that makes ``{f}`` of module ``{m}`` available from another module.
     reexport = ""
     module_call = "{f}({args})"

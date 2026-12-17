@@ -221,6 +221,8 @@ FLOWS: dict[str, Flow] = {
 }
 #: The sink itself sits in a function that receives the value; ``build`` writes it.
 SINK_FUNCTION = "sink-function"
+#: The sink sits in a child component that receives the value as a prop; ``build`` writes it.
+COMPONENT_FLOW = "child-component"
 
 
 def flows_of(d: Dialect) -> tuple[str, ...]:
