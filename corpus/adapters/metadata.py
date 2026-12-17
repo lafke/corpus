@@ -19,6 +19,7 @@ from typing import Any
 from corpus.exporters.base import prepare_output, require_complete
 from corpus.exporters.jsonl import check_splits, selected_cases
 from corpus.exporters.manifest import MANIFEST_FILE, build_manifest, write_manifest
+from corpus.generators.scenario.catalog import CATALOG
 from corpus.hashing import canonical_json
 from corpus.pipelines.files import AtomicWriter, child
 from corpus.pipelines.layout import Layout
@@ -45,6 +46,9 @@ FIELDS = (
     "unknown_reason",
     "label",
     "label_basis",
+    "label_detail",
+    "weakness_premise",
+    "label_limits",
     "review_status",
     "generation",
     "pair_id",
@@ -67,6 +71,8 @@ def project_structure(case: dict[str, Any]) -> str:
 def metadata_record(case: dict[str, Any]) -> dict[str, Any]:
     features = case["features"]
     technique = features.get("technique")
+    # The premise of a weakness is written for the scenario generator; a classic case has none.
+    weakness = CATALOG.get(case["cwe"]) if "technique" in features else None
     record = {
         "id": case["id"],
         "language": case["language"],
@@ -83,6 +89,9 @@ def metadata_record(case: dict[str, Any]) -> dict[str, Any]:
         "unknown_reason": features.get("unknown_reason"),
         "label": case["expected"]["status"],
         "label_basis": case["verification"]["label_basis"]["method"],
+        "label_detail": case["verification"]["label_basis"].get("detail"),
+        "weakness_premise": weakness.condition if weakness else None,
+        "label_limits": weakness.limits if weakness else None,
         "review_status": case["review_status"],
         "generation": case["generation_method"],
         "pair_id": case["pair_id"],

@@ -136,3 +136,15 @@ def test_the_tree_export_refuses_a_case_that_leaks(corpus_dir, tmp_path, monkeyp
     monkeypatch.setattr(tree, "selected_cases", lambda *a, **k: iter([leaky]))
     with pytest.raises(ExportError, match="leaks"):
         export_tree(Layout(corpus_dir), tmp_path / "tree")
+
+
+def test_the_premise_and_limits_of_a_label_come_from_the_catalog(corpus_dir, tmp_path):
+    from corpus.generators.scenario.catalog import CATALOG
+
+    export_metadata(Layout(corpus_dir), tmp_path / "meta")
+    rows = {r["id"]: r for r in records(tmp_path / "meta" / METADATA_FILE)}
+    for case in Layout(corpus_dir).iter_cases():
+        row = rows[case["id"]]
+        assert row["weakness_premise"] == CATALOG[case["cwe"]].condition
+        assert row["label_limits"] == CATALOG[case["cwe"]].limits
+        assert row["label_detail"] == case["verification"]["label_basis"]["detail"]

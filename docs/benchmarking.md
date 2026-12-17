@@ -53,6 +53,8 @@ without it. The metadata is for analysing results by slice. A tool is never give
 | `transformation` | The rules applied to the parent, in order. |
 | `unknown_reason` | What an `unknown` case leaves out, else `null`. |
 | `label`, `label_basis`, `review_status` | The expectation, why it holds, and whether a person reviewed it. |
+| `label_detail` | The sentence the case records for its basis; for an `unknown` case it states the reason. |
+| `weakness_premise`, `label_limits` | The condition a `vulnerable` member satisfies and the limits of the label, from the weakness catalog. `null` for a classic case. |
 | `generation`, `pair_id`, `parent_id`, `split`, `split_group` | Lineage and split. |
 
 The tree export checks, per case, that no label leaks into what a tool reads: `index.jsonl` has no
