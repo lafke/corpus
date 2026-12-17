@@ -93,19 +93,17 @@ PYTHON = {
 NODE = {
     "CWE-90": _injection(
         "search",
-        'directory.search("dc=items", { filter: "(uid=" + {v} + ")" });',
-        'directory.search("dc=items", { filter: new EqualityFilter({ attribute: "uid", '
-        "value: {v} }) });",
+        'await new Client({ url: "ldap://directory.invalid" }).search("dc=items", '
+        '{ filter: "(uid=" + {v} + ")" });',
+        'await new Client({ url: "ldap://directory.invalid" }).search("dc=items", '
+        '{ filter: new EqualityFilter({ attribute: "uid", value: {v} }) });',
         "ldap-filter-object",
-        imports=('import { directory } from "database";',),
-        good_imports=(
-            'import { directory } from "database";',
-            'import { EqualityFilter } from "ldapjs";',
-        ),
+        imports=('import { Client } from "ldapts";',),
+        good_imports=('import { Client, EqualityFilter } from "ldapts";',),
     ),
     "CWE-327": _choice(
-        "des-ecb",
-        'createCipheriv("des-ecb", process.env.DATA_KEY, null).update({v});',
+        "des-ede3",
+        'createCipheriv("des-ede3", process.env.DATA_KEY, null).update({v});',
         'createCipheriv("aes-256-gcm", process.env.DATA_KEY, randomBytes(12)).update({v});',
         "aes-256-gcm",
         "authenticated-cipher",
@@ -156,20 +154,31 @@ NODE = {
 GO = {
     "CWE-90": _injection(
         "NewSearchRequest",
-        '_ = ldap.NewSearchRequest("dc=items", 2, 0, 0, 0, false, "(uid=" + {v} + ")", nil, nil)',
-        '_ = ldap.NewSearchRequest("dc=items", 2, 0, 0, 0, false, '
-        '"(uid=" + ldap.EscapeFilter({v}) + ")", nil, nil)',
+        'conn, err := ldap.DialURL("ldap://directory.invalid")\n'
+        "if err == nil {\n"
+        '    _, _ = conn.Search(ldap.NewSearchRequest("dc=items", 2, 0, 0, 0, false, '
+        '"(uid=" + {v} + ")", nil, nil))\n}',
+        'conn, err := ldap.DialURL("ldap://directory.invalid")\n'
+        "if err == nil {\n"
+        '    _, _ = conn.Search(ldap.NewSearchRequest("dc=items", 2, 0, 0, 0, false, '
+        '"(uid=" + ldap.EscapeFilter({v}) + ")", nil, nil))\n}',
         "ldap-escape",
         imports=_go("github.com/go-ldap/ldap/v3"),
     ),
     "CWE-327": _choice(
         "des.NewCipher",
-        '_, _ = des.NewCipher([]byte(os.Getenv("DATA_KEY") + {v}))',
-        '_, _ = aes.NewCipher([]byte(os.Getenv("DATA_KEY") + {v}))',
+        'if block, err := des.NewCipher([]byte(os.Getenv("DATA_KEY"))); err == nil {\n'
+        "    sealed := make([]byte, des.BlockSize)\n"
+        '    block.Encrypt(sealed, []byte(fmt.Sprintf("%-8.8s", {v})))\n}',
+        'if block, err := aes.NewCipher([]byte(os.Getenv("DATA_KEY"))); err == nil {\n'
+        "    if aead, err := cipher.NewGCM(block); err == nil {\n"
+        "        nonce := make([]byte, aead.NonceSize())\n"
+        "        _, _ = rand.Read(nonce)\n"
+        "        _ = aead.Seal(nil, nonce, []byte({v}), nil)\n    }\n}",
         "aes.NewCipher",
         "strong-cipher",
-        imports=_go("crypto/des", "os"),
-        good_imports=_go("crypto/aes", "os"),
+        imports=_go("crypto/des", "fmt", "os"),
+        good_imports=_go("crypto/aes", "crypto/cipher", "crypto/rand", "os"),
     ),
     "CWE-328": _choice(
         "md5.Sum",
@@ -183,11 +192,12 @@ GO = {
     "CWE-338": _choice(
         "rand.Int63",
         'sessionToken := fmt.Sprint(rand.Int63()) + ":" + {v}\n_ = sessionToken',
-        'sessionToken := rand.Text() + ":" + {v}\n_ = sessionToken',
-        "rand.Text",
+        "tokenBytes := make([]byte, 16)\n_, _ = rand.Read(tokenBytes)\n"
+        'sessionToken := hex.EncodeToString(tokenBytes) + ":" + {v}\n_ = sessionToken',
+        "rand.Read",
         "system-random",
         imports=_go("fmt", "math/rand"),
-        good_imports=_go("crypto/rand"),
+        good_imports=_go("crypto/rand", "encoding/hex"),
     ),
 }
 
@@ -202,8 +212,8 @@ PHP = {
         "ldap-escape",
     ),
     "CWE-327": _choice(
-        "des-ecb",
-        "openssl_encrypt({v}, 'des-ecb', getenv('DATA_KEY'));",
+        "des-ede3",
+        "openssl_encrypt({v}, 'des-ede3', getenv('DATA_KEY'));",
         "openssl_encrypt({v}, 'aes-256-gcm', getenv('DATA_KEY'), 0, random_bytes(12), $tag);",
         "aes-256-gcm",
         "authenticated-cipher",
@@ -224,9 +234,9 @@ PHP = {
     ),
     "CWE-643": _injection(
         "query",
-        "$catalog = new \\DOMDocument();\n"
+        "$catalog = new \\DOMDocument();\n$catalog->load('items.xml');\n"
         '(new \\DOMXPath($catalog))->query("//item[@name=\'" . {v} . "\']");',
-        "$catalog = new \\DOMDocument();\n"
+        "$catalog = new \\DOMDocument();\n$catalog->load('items.xml');\n"
         "(new \\DOMXPath($catalog))->query('//item[@name=' . (str_contains({v}, \"'\") ? "
         "\"''\" : \"'\" . {v} . \"'\") . ']');",
         "xpath-literal",
@@ -260,8 +270,14 @@ JAVA = {
     ),
     "CWE-327": _choice(
         "DES/ECB",
-        'javax.crypto.Cipher.getInstance("DES/ECB/PKCS5Padding").update({v}.getBytes());',
-        'javax.crypto.Cipher.getInstance("AES/GCM/NoPadding").update({v}.getBytes());',
+        'var cipher = javax.crypto.Cipher.getInstance("DES/ECB/PKCS5Padding");\n'
+        "cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, new javax.crypto.spec.SecretKeySpec("
+        'System.getenv("DATA_KEY").getBytes(), "DES"));\n'
+        "cipher.doFinal({v}.getBytes());",
+        'var cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");\n'
+        "cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, new javax.crypto.spec.SecretKeySpec("
+        'System.getenv("DATA_KEY").getBytes(), "AES"));\n'
+        "cipher.doFinal({v}.getBytes());",
         "AES/GCM",
         "authenticated-cipher",
     ),
@@ -304,18 +320,22 @@ CSHARP = {
     "CWE-90": _injection(
         "DirectorySearcher",
         _LDAP + '"(uid=" + {v} + ")").FindAll();',
-        _LDAP + '"(uid=" + Ldap.FilterEncode({v}) + ")").FindAll();',
-        "ldap-encode",
+        _LDAP + '"(uid=" + {v}.Replace("\\\\", "\\\\5c").Replace("*", "\\\\2a")'
+        '.Replace("(", "\\\\28").Replace(")", "\\\\29").Replace("\\0", "\\\\00") + ")").FindAll();',
+        "ldap-escape",
     ),
     "CWE-327": _choice(
         "DES.Create",
         "System.Security.Cryptography.DES.Create().EncryptEcb("
         "System.Text.Encoding.UTF8.GetBytes({v}), "
         "System.Security.Cryptography.PaddingMode.PKCS7);",
+        "var nonce = System.Security.Cryptography.RandomNumberGenerator.GetBytes(12);\n"
+        "var plain = System.Text.Encoding.UTF8.GetBytes({v});\n"
+        "var cipherText = new byte[plain.Length];\n"
+        "var tag = new byte[16];\n"
         "new System.Security.Cryptography.AesGcm(System.Convert.FromBase64String("
-        'System.Environment.GetEnvironmentVariable("DATA_KEY")), 16).Encrypt('
-        "new byte[12], System.Text.Encoding.UTF8.GetBytes({v}), new byte[{v}.Length], "
-        "new byte[16]);",
+        'System.Environment.GetEnvironmentVariable("DATA_KEY")), 16)'
+        ".Encrypt(nonce, plain, cipherText, tag);",
         "AesGcm",
         "authenticated-cipher",
     ),
@@ -329,8 +349,8 @@ CSHARP = {
     "CWE-338": _choice(
         "System.Random",
         'var sessionToken = new System.Random().NextInt64() + ":" + {v};',
-        "var sessionToken = System.Security.Cryptography.RandomNumberGenerator.GetInt32("
-        'int.MaxValue) + ":" + {v};',
+        "var sessionToken = System.Convert.ToHexString("
+        'System.Security.Cryptography.RandomNumberGenerator.GetBytes(16)) + ":" + {v};',
         "RandomNumberGenerator",
         "system-random",
     ),
@@ -343,8 +363,10 @@ CSHARP = {
     ),
     "CWE-643": _injection(
         "SelectNodes",
-        'new System.Xml.XmlDocument().SelectNodes("//item[@name=\'" + {v} + "\']");',
-        'new System.Xml.XmlDocument().SelectNodes("//item[@name=" + '
+        'var catalog = new System.Xml.XmlDocument();\ncatalog.Load("items.xml");\n'
+        'catalog.SelectNodes("//item[@name=\'" + {v} + "\']");',
+        'var catalog = new System.Xml.XmlDocument();\ncatalog.Load("items.xml");\n'
+        'catalog.SelectNodes("//item[@name=" + '
         '({v}.Contains("\'") ? "\'\'" : "\'" + {v} + "\'") + "]");',
         "xpath-literal",
     ),
@@ -362,8 +384,14 @@ KOTLIN = {
     ),
     "CWE-327": _choice(
         "DES/ECB",
-        'javax.crypto.Cipher.getInstance("DES/ECB/PKCS5Padding").update({v}.toByteArray())',
-        'javax.crypto.Cipher.getInstance("AES/GCM/NoPadding").update({v}.toByteArray())',
+        'val cipher = javax.crypto.Cipher.getInstance("DES/ECB/PKCS5Padding")\n'
+        "cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, javax.crypto.spec.SecretKeySpec("
+        'System.getenv("DATA_KEY").toByteArray(), "DES"))\n'
+        "cipher.doFinal({v}.toByteArray())",
+        'val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")\n'
+        "cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, javax.crypto.spec.SecretKeySpec("
+        'System.getenv("DATA_KEY").toByteArray(), "AES"))\n'
+        "cipher.doFinal({v}.toByteArray())",
         "AES/GCM",
         "authenticated-cipher",
     ),
@@ -399,14 +427,16 @@ RUBY = {
     "CWE-90": _injection(
         "search",
         'Net::LDAP.new.search(filter: "(uid=" + {v} + ")")',
-        'Net::LDAP.new.search(filter: Net::LDAP::Filter.eq("uid", {v}))',
-        "ldap-filter-object",
+        'Net::LDAP.new.search(filter: Net::LDAP::Filter.eq("uid", Net::LDAP::Filter.escape({v})))',
+        "ldap-escape",
         imports=_req("net/ldap"),
     ),
     "CWE-327": _choice(
-        "des-ecb",
-        'OpenSSL::Cipher.new("des-ecb").encrypt.update({v})',
-        'OpenSSL::Cipher.new("aes-256-gcm").encrypt.update({v})',
+        "des-ede3",
+        'cipher = OpenSSL::Cipher.new("des-ede3")\ncipher.encrypt\n'
+        'cipher.key = ENV.fetch("DATA_KEY")\ncipher.update({v})',
+        'cipher = OpenSSL::Cipher.new("aes-256-gcm")\ncipher.encrypt\n'
+        'cipher.key = ENV.fetch("DATA_KEY")\ncipher.random_iv\ncipher.update({v})',
         "aes-256-gcm",
         "authenticated-cipher",
         imports=_req("openssl"),
@@ -436,8 +466,10 @@ RUBY = {
     ),
     "CWE-643": _injection(
         "XPath.match",
-        'REXML::XPath.match(REXML::Document.new, "//item[@name=\'" + {v} + "\']")',
-        'REXML::XPath.match(REXML::Document.new, "//item[@name=$name]", nil, {"name" => {v}})',
+        'REXML::XPath.match(REXML::Document.new(File.read("items.xml")), '
+        '"//item[@name=\'" + {v} + "\']")',
+        'REXML::XPath.match(REXML::Document.new(File.read("items.xml")), '
+        '"//item[@name=$name]", nil, {"name" => {v}})',
         "xpath-variable",
         imports=_req("rexml/document"),
     ),

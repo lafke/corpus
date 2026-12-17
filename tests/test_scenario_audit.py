@@ -242,3 +242,96 @@ def test_the_catalog_keeps_the_weaknesses_that_do_hold():
         assert "CWE-1333" in space.cwes_of(language)
     for language in ("java", "kotlin", "ruby", "go", "csharp", "python"):
         assert "CWE-400" in space.cwes_of(language)
+
+
+# ------------------------------------------------------------------------- sinks that run
+
+
+def sink_text(language, framework, cwe, role, **axes):
+    return entry(language, framework, cwe, role=role, **axes)
+
+
+@pytest.mark.parametrize(
+    ("language", "framework"),
+    [("javascript", "express"), ("php", "laravel"), ("ruby", "rails")],
+)
+def test_the_risky_cipher_is_one_that_openssl_3_still_provides(language, framework):
+    """Single DES is not in the default provider of OpenSSL 3, so ``des-ecb`` always raises."""
+    text = sink_text(language, framework, "CWE-327", "vulnerable")
+    assert "des-ede3" in text and "des-ecb" not in text
+
+
+def test_ciphers_are_initialised_before_they_encrypt():
+    ruby = sink_text("ruby", "rails", "CWE-327", "vulnerable")
+    assert ruby.index(".key =") < ruby.index(".update(")
+    for language, framework in (("java", "servlet"), ("kotlin", "ktor")):
+        text = sink_text(language, framework, "CWE-327", "vulnerable")
+        assert "init(" in text and text.index("init(") < text.index("doFinal(")
+
+
+def test_an_encryption_key_does_not_include_the_input():
+    text = sink_text("go", "net-http", "CWE-327", "vulnerable")
+    assert 'DATA_KEY"))' in text and "+ " not in text.split("des.NewCipher", 1)[1].split("\n")[0]
+
+
+def test_the_authenticated_cipher_never_reuses_a_nonce():
+    """A fixed nonce under GCM breaks the mode, so it would make the safe member unsafe."""
+    text = sink_text("csharp", "aspnet", "CWE-327", "safe")
+    assert "new byte[12]" not in text and "RandomNumberGenerator.GetBytes(12)" in text
+
+
+def test_random_tokens_are_long_and_available():
+    go = sink_text("go", "net-http", "CWE-338", "safe")
+    assert "rand.Text" not in go and "rand.Read" in go  # rand.Text needs Go 1.24
+    csharp = sink_text("csharp", "aspnet", "CWE-338", "safe")
+    assert "GetInt32" not in csharp and "GetBytes(16)" in csharp
+
+
+def test_ldap_filters_are_sent_and_escaped_with_a_real_function():
+    go = sink_text("go", "net-http", "CWE-90", "vulnerable")
+    assert ".Search(" in go  # a request that is built and not sent injects nothing
+    assert "Ldap.FilterEncode" not in sink_text("csharp", "aspnet", "CWE-90", "safe")
+    ruby = sink_text("ruby", "rails", "CWE-90", "safe")
+    assert "Filter.escape(" in ruby  # eq() alone turns a * into a wildcard
+    assert 'from "ldapts"' in sink_text("javascript", "express", "CWE-90", "safe")
+
+
+@pytest.mark.parametrize(
+    ("language", "framework", "marker"),
+    [
+        ("csharp", "aspnet", ".Load("),
+        ("php", "laravel", "->load("),
+        ("ruby", "rails", "File.read("),
+    ],
+)
+def test_xpath_runs_on_a_document(language, framework, marker):
+    assert marker in sink_text(language, framework, "CWE-643", "vulnerable")
+
+
+def test_dotnet_deserialization_uses_a_formatter_that_is_enabled():
+    """BinaryFormatter is disabled in ASP.NET Core and gone from .NET 9."""
+    bad = sink_text("csharp", "aspnet", "CWE-502", "vulnerable")
+    good = sink_text("csharp", "aspnet", "CWE-502", "safe")
+    assert "BinaryFormatter" not in bad
+    assert "TypeNameHandling.All" in bad and "TypeNameHandling" not in good
+
+
+@pytest.mark.parametrize(
+    ("language", "framework", "use"),
+    [
+        ("python", "flask", 'print(claims["sub"])'),
+        ("javascript", "express", "console.log(claims"),
+        ("go", "net-http", 'log.Println(claims["sub"])'),
+        ("php", "laravel", "error_log($claims['sub'])"),
+        ("ruby", "rails", 'puts(claims[0]["sub"])'),
+    ],
+)
+def test_the_claims_of_a_token_are_used(language, framework, use):
+    """A token that is decoded and dropped does not show the weakness."""
+    for role in ("vulnerable", "safe"):
+        assert use in sink_text(language, framework, "CWE-347", role)
+
+
+def test_a_failed_signature_check_ends_the_go_member_that_verifies():
+    text = sink_text("go", "net-http", "CWE-347", "safe")
+    assert "err == nil" in text and text.index("err == nil") < text.index("log.Println")

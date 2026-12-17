@@ -30,8 +30,9 @@ def _verified(api: str, bad: str, good: str, good_api: str = "", **more) -> Sink
 PYTHON = {
     "CWE-347": _verified(
         "decode",
-        'jwt.decode({v}, options={"verify_signature": False})',
-        'jwt.decode({v}, os.environ["SIGNING_KEY"], algorithms=["HS256"])',
+        'claims = jwt.decode({v}, options={"verify_signature": False})\nprint(claims["sub"])',
+        'claims = jwt.decode({v}, os.environ["SIGNING_KEY"], algorithms=["HS256"])\n'
+        'print(claims["sub"])',
         imports=("import jwt",),
         good_imports=("import os", "import jwt"),
     ),
@@ -57,8 +58,9 @@ _NODE_CREATE = 'writeFile("reports/latest.txt", {v}'
 NODE = {
     "CWE-347": _verified(
         "jwt.decode",
-        "jwt.decode({v});",
-        'jwt.verify({v}, process.env.SIGNING_KEY, { algorithms: ["HS256"] });',
+        "const claims = jwt.decode({v});\nconsole.log(claims?.sub);",
+        'const claims = jwt.verify({v}, process.env.SIGNING_KEY, { algorithms: ["HS256"] });\n'
+        "console.log(claims.sub);",
         "jwt.verify",
         imports=('import jwt from "jsonwebtoken";',),
     ),
@@ -84,13 +86,17 @@ NODE = {
 GO = {
     "CWE-347": _verified(
         "ParseUnverified",
-        "_, _, _ = jwt.NewParser().ParseUnverified({v}, jwt.MapClaims{})",
-        "_, _ = jwt.Parse({v}, func(token *jwt.Token) (any, error) { "
+        "claims := jwt.MapClaims{}\n"
+        "_, _, _ = jwt.NewParser().ParseUnverified({v}, claims)\n"
+        'log.Println(claims["sub"])',
+        "claims := jwt.MapClaims{}\n"
+        "if _, err := jwt.ParseWithClaims({v}, claims, func(token *jwt.Token) (any, error) { "
         'return []byte(os.Getenv("SIGNING_KEY")), nil }, '
-        'jwt.WithValidMethods([]string{"HS256"}))',
-        "jwt.Parse",
-        imports=_go("github.com/golang-jwt/jwt/v5"),
-        good_imports=_go("github.com/golang-jwt/jwt/v5", "os"),
+        'jwt.WithValidMethods([]string{"HS256"})); err == nil {\n'
+        '    log.Println(claims["sub"])\n}',
+        "jwt.ParseWithClaims",
+        imports=_go("github.com/golang-jwt/jwt/v5", "log"),
+        good_imports=_go("github.com/golang-jwt/jwt/v5", "log", "os"),
     ),
     "CWE-362": _atomic(
         "os.WriteFile",
@@ -111,9 +117,11 @@ GO = {
 PHP = {
     "CWE-347": _verified(
         "base64_decode",
-        "json_decode(base64_decode(explode('.', {v})[1]), true);",
-        "\\Firebase\\JWT\\JWT::decode({v}, new \\Firebase\\JWT\\Key(getenv('SIGNING_KEY'), "
-        "'HS256'));",
+        "$claims = json_decode(base64_decode(explode('.', {v})[1]), true);\n"
+        "error_log($claims['sub']);",
+        "$claims = (array) \\Firebase\\JWT\\JWT::decode({v}, "
+        "new \\Firebase\\JWT\\Key(getenv('SIGNING_KEY'), 'HS256'));\n"
+        "error_log($claims['sub']);",
         "JWT::decode",
     ),
     "CWE-362": _atomic(
@@ -180,8 +188,9 @@ KOTLIN = {
 RUBY = {
     "CWE-347": _verified(
         "JWT.decode",
-        "JWT.decode({v}, nil, false)",
-        'JWT.decode({v}, ENV.fetch("SIGNING_KEY"), true, algorithm: "HS256")',
+        'claims = JWT.decode({v}, nil, false)\nputs(claims[0]["sub"])',
+        'claims = JWT.decode({v}, ENV.fetch("SIGNING_KEY"), true, algorithm: "HS256")\n'
+        'puts(claims[0]["sub"])',
         imports=('require "jwt"',),
     ),
     "CWE-362": _atomic(

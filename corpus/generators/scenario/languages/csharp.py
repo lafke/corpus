@@ -160,12 +160,12 @@ class _Dialect(CSharp):
             weak=_replace(";"),
         ),
         "CWE-502": Sink(
-            "Deserialize",
-            "new System.Runtime.Serialization.Formatters.Binary.BinaryFormatter().Deserialize("
-            "new System.IO.MemoryStream(System.Convert.FromBase64String({v})));",
-            "System.Text.Json.JsonDocument.Parse({v});",
-            "data-parser",
-            good_api="Parse",
+            "DeserializeObject",
+            "Newtonsoft.Json.JsonConvert.DeserializeObject({v}, "
+            "new Newtonsoft.Json.JsonSerializerSettings "
+            "{ TypeNameHandling = Newtonsoft.Json.TypeNameHandling.All });",
+            "Newtonsoft.Json.JsonConvert.DeserializeObject({v});",
+            "type-name-handling-off",
         ),
         "CWE-601": Sink(
             "EscapeDataString",
