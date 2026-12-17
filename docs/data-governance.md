@@ -11,6 +11,23 @@ validation checks it (`split`, `lineage`).
 default `unit` grouping separates cases but not templates, so a tool tuned on `development` may
 still have seen the same family; use `family` when that matters.
 
+| `group_by` | One group is | Use it to measure |
+| --- | --- | --- |
+| `unit` | A contrast pair and what is derived from it. | Nothing about generalization: templates are shared between splits. |
+| `family` | A weakness and its framework (classic), or a weakness and technique (scenario). | Unseen template families. |
+| `framework` | Every case of one language and framework. | Unseen frameworks. |
+| `flow` | Every case of one data flow in one language. | Unseen ways that a value travels. |
+| `layout` | Every case of one project layout in one language. | Unseen project structures. |
+| `technique` | Every case of one contrast technique in one language. | Unseen hard-negative patterns. |
+
+The axis modes have few groups (a language has a handful of layouts), so the split ratios are
+coarse. Weaknesses that can share a program (CWE-614 and CWE-1004) are one group in every mode.
+A derived case always stays with its parent, so a transformation lineage never straddles splits.
+
+`corpus stats` reports `independence`: for each axis, how many values appear in more than one
+split and how many cases they hold. A value that is in two splits is a pattern that development
+may have shown. The report is a measurement; it does not change a split.
+
 ## Holdout
 
 Holdout membership is decided with an HMAC keyed by a secret key file (`--holdout-key-file`) and

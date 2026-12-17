@@ -87,6 +87,20 @@ class Spec:
             return self.family
         return self.family.replace(self.cwe, SIBLINGS[self.cwe], 1)
 
+    def group_basis(self, mode: str) -> str:
+        """What the split policy hashes to put this unit in a group, for a grouping mode."""
+        if mode == "unit":
+            return self.split_key
+        if mode == "family":
+            return self.split_family
+        axis = {
+            "framework": self.framework,
+            "flow": self.flow,
+            "layout": self.layout,
+            "technique": self.safe_kind,
+        }[mode]
+        return "|".join((self.generator, self.language, axis))
+
     @property
     def unit_id(self) -> str:
         return "u-" + sha256_hex("unit\0" + self.key)[:16]

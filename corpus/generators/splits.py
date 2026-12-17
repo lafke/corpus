@@ -22,7 +22,9 @@ from corpus.hashing import sha256_hex
 
 PUBLIC_SPLITS = ("development", "regression", "evaluation")
 DEFAULT_RATIOS = {"development": 0.6, "regression": 0.2, "evaluation": 0.2}
-GROUP_MODES = ("unit", "family")
+#: What a group is: a unit, a family, or everything that shares one value of an axis. The axis
+#: modes keep a whole framework, data flow, project layout or contrast technique in one split.
+GROUP_MODES = ("unit", "family", "framework", "flow", "layout", "technique")
 
 
 def holdout_key_id(key: bytes) -> str:
@@ -55,14 +57,13 @@ class SplitPolicy:
             raise ValueError("holdout_ratio must be in [0, 1)")
 
     def group_of(self, spec: Spec) -> str:
-        basis = spec.split_family if self.group_by == "family" else spec.split_key
-        return "g-" + sha256_hex(f"group\0{self.group_by}\0{basis}")[:16]
+        return "g-" + sha256_hex(f"group\0{self.group_by}\0{spec.group_basis(self.group_by)}")[:16]
 
     def _public(self, spec: Spec) -> str:
         if self.group_by == "family":
             position = self._family_position(spec)
         else:
-            position = _unit_interval(self.salt, "unit", spec.split_key)
+            position = _unit_interval(self.salt, self.group_by, spec.group_basis(self.group_by))
         total = 0.0
         for name in PUBLIC_SPLITS:
             total += self.ratios.get(name, 0.0)

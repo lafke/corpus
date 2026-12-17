@@ -50,7 +50,8 @@ These are known limits of 0.1.0, stated so results are not read for more than th
 ## Splits and independence
 
 - The default `unit` grouping keeps pairs and derived cases together but does not keep templates
-  apart; only `group_by = "family"` does.
+  apart; `group_by = "family"` or an axis mode (`framework`, `flow`, `layout`, `technique`) does,
+  and `corpus stats` shows what the splits still share.
 - A public corpus is not a held-out evaluation; the holdout mechanism helps only while its key
   and data stay private.
 

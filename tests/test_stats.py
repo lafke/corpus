@@ -80,3 +80,29 @@ def test_the_text_report_lists_the_headline_numbers(tmp_path):
     text = render(stats)
     assert f"cases {stats['cases']}" in text
     assert "coverage:" in text and "CWE-89" in text
+
+
+def test_independence_counts_the_values_that_two_splits_share(tmp_path):
+    stats, cases = stats_of(tmp_path)
+    report = stats["independence"]
+    assert set(report) >= {"family", "framework", "data_flow", "input_channel"}
+    for axis, item in report.items():
+        assert 0 <= item["shared_between_splits"] <= item["values"], axis
+        assert item["cases_in_shared"] <= len(cases)
+    # a value that appears in two splits is counted, with all its cases
+    by_value = {}
+    for case in cases:
+        by_value.setdefault(case["framework"], set()).add(case["split"])
+    shared = [v for v, splits in by_value.items() if len(splits) > 1]
+    assert report["framework"]["shared_between_splits"] == len(shared)
+
+
+def test_group_by_framework_leaves_no_framework_in_two_splits(tmp_path):
+    stats, _ = stats_of(tmp_path, group_by="framework", limit=60)
+    assert stats["independence"]["framework"]["shared_between_splits"] == 0
+    assert stats["independence"]["framework"]["cases_in_shared"] == 0
+
+
+def test_the_text_report_lists_the_shared_values(tmp_path):
+    stats, _ = stats_of(tmp_path)
+    assert "shared between splits" in render(stats)

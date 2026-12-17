@@ -137,3 +137,56 @@ def test_weaknesses_that_share_a_program_share_a_group():
     key = b"k" * 32
     held = SplitPolicy(holdout_ratio=0.5)
     assert held.assign(scenario_spec("CWE-614"), key) == held.assign(scenario_spec("CWE-1004"), key)
+
+
+def scenario_specs(language="python", n=300):
+    from corpus.generators.scenario import space
+
+    out = []
+    for cwe in space.cwes_of(language):
+        for family in space.families(language, cwe, space.Choice()):
+            out.append(family.decode(0))
+            if len(out) >= n:
+                return out
+    return out
+
+
+@pytest.mark.parametrize(
+    ("mode", "axis"),
+    [
+        ("framework", "framework"),
+        ("flow", "flow"),
+        ("layout", "layout"),
+        ("technique", "safe_kind"),
+    ],
+)
+def test_an_axis_mode_keeps_every_value_of_the_axis_in_one_split(mode, axis):
+    """No framework, data flow, layout or technique is seen in two splits."""
+    policy = SplitPolicy(group_by=mode)
+    seen: dict[str, set[str]] = {}
+    groups: dict[str, set[str]] = {}
+    for spec in scenario_specs():
+        value = getattr(spec, axis)
+        seen.setdefault(value, set()).add(policy.assign(spec))
+        groups.setdefault(value, set()).add(policy.group_of(spec))
+    assert all(len(splits) == 1 for splits in seen.values())
+    assert all(len(g) == 1 for g in groups.values())
+    assert len({next(iter(g)) for g in groups.values()}) == len(groups)
+
+
+def test_axis_modes_do_not_share_group_ids_with_each_other_or_with_units():
+    spec = scenario_specs(n=1)[0]
+    ids = {
+        SplitPolicy(group_by=mode).group_of(spec)
+        for mode in ("unit", "family", "framework", "flow", "layout", "technique")
+    }
+    assert len(ids) == 6
+
+
+def test_a_holdout_group_by_an_axis_stays_together():
+    key = b"k" * 32
+    policy = SplitPolicy(group_by="framework", holdout_ratio=0.5)
+    seen: dict[str, set[str]] = {}
+    for spec in scenario_specs():
+        seen.setdefault(spec.framework, set()).add(policy.assign(spec, key))
+    assert all(len(splits) == 1 for splits in seen.values())

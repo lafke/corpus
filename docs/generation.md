@@ -63,7 +63,7 @@ A suite is a TOML file; `corpus generate --suite default` uses `corpus/suites/de
 | `limit` | Number of units. |
 | `derive` | Derived cases per base case. |
 | `unknown_every` | One unit in this many also has an `unknown` case. |
-| `group_by` | `unit` or `family`; see [data governance](data-governance.md). |
+| `group_by` | `unit`, `family`, `framework`, `flow`, `layout` or `technique`; see [data governance](data-governance.md). |
 | `ratios` | Shares of `development`, `regression` and `evaluation`. |
 | `holdout_ratio` | Share of groups held out. Needs a key file. |
 | `shard_units` | Units per shard. |

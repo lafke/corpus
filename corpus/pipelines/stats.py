@@ -22,6 +22,36 @@ AXES: dict[str, tuple[str, ...]] = {
     "prelude": PRELUDES,
 }
 FEATURE_AXES = ("input_channel", "data_flow", "control_flow", "prelude")
+#: The axes on which two splits should not share values when an evaluation has to be independent
+#: of development. A value shared between splits is a place where a result can come from having
+#: seen the pattern, not from analysis.
+INDEPENDENCE_AXES = (
+    "family",
+    "framework",
+    "input_channel",
+    "data_flow",
+    "control_flow",
+    "layout",
+    "technique",
+)
+
+
+def family_of(case: dict[str, Any]) -> str:
+    """The template family of a case: a scenario's weakness and technique, or a classic's
+    weakness and framework. All the cases of one family share its code idioms."""
+    spec = case["features"].get("spec")
+    if case["features"].get("hash_scheme") and spec:
+        parts = spec.split("|")
+        return "|".join((parts[0], parts[1], parts[2], parts[7]))
+    return f"{case['cwe']}|{case['framework']}"
+
+
+def _axis_value(case: dict[str, Any], axis: str) -> str | None:
+    if axis == "family":
+        return family_of(case)
+    if axis == "framework":
+        return case["framework"]
+    return case["features"].get(axis)
 
 
 def compute_stats(cases: Iterable[dict[str, Any]]) -> dict[str, Any]:
@@ -34,8 +64,15 @@ def compute_stats(cases: Iterable[dict[str, Any]]) -> dict[str, Any]:
     variants: dict[str, set[str]] = defaultdict(set)
     files_total = 0
     scenario: dict[str, Counter[str]] = defaultdict(Counter)
+    shared: dict[str, dict[str, Counter[str]]] = {
+        a: defaultdict(Counter) for a in INDEPENDENCE_AXES
+    }
     for case in cases:
         total += 1
+        for axis in INDEPENDENCE_AXES:
+            value = _axis_value(case, axis)
+            if value is not None:
+                shared[axis][value][case["split"]] += 1
         simple["language"][case["language"]] += 1
         status = case["expected"]["status"]
         simple["status"][status] += 1
@@ -72,12 +109,28 @@ def compute_stats(cases: Iterable[dict[str, Any]]) -> dict[str, Any]:
         "status_by_cwe": {k: dict(sorted(v.items())) for k, v in sorted(by_cwe_status.items())},
         "status_by_split": {k: dict(sorted(v.items())) for k, v in sorted(by_split_status.items())},
         "coverage": _coverage(axis_seen, variants, set(simple["language"]), bool(scenario)),
+        "independence": _independence(shared, total),
         **(
             {"scenario": {k: dict(sorted(v.items())) for k, v in sorted(scenario.items())}}
             if scenario
             else {}
         ),
     }
+
+
+def _independence(shared: dict[str, dict[str, Counter[str]]], total: int) -> dict[str, Any]:
+    """For each axis, the values that appear in more than one split and how many cases they hold."""
+    report: dict[str, Any] = {}
+    for axis, values in shared.items():
+        overlapping = {v: c for v, c in values.items() if len(c) > 1}
+        cases = sum(sum(c.values()) for c in overlapping.values())
+        report[axis] = {
+            "values": len(values),
+            "shared_between_splits": len(overlapping),
+            "cases_in_shared": cases,
+            "share": round(cases / total, 4) if total else 0.0,
+        }
+    return report
 
 
 def _coverage(
@@ -156,6 +209,12 @@ def render(stats: dict[str, Any]) -> str:
     ):
         values = stats.get(name, {})
         lines.append(f"{name}: " + ", ".join(f"{k} {v}" for k, v in values.items()))
+    lines.append("shared between splits (values, cases):")
+    for axis, item in stats["independence"].items():
+        lines.append(
+            f"  {axis}: {item['shared_between_splits']}/{item['values']} values, "
+            f"{item['cases_in_shared']} cases"
+        )
     lines.append("coverage:")
     for axis in AXES:
         item = stats["coverage"][axis]
