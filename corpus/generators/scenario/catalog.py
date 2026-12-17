@@ -71,7 +71,7 @@ CATALOG: dict[str, Weakness] = {
         "missing-authentication",
         "Missing Authentication for Critical Function",
         "a critical operation",
-        "A critical operation runs without establishing who asks.",
+        "A critical operation runs and nothing in the handler establishes who asks.",
         "Assumes no authentication in front of the handler, such as a gateway or middleware.",
     ),
     "CWE-327": Weakness(
@@ -106,7 +106,7 @@ CATALOG: dict[str, Weakness] = {
         "cross-site-request-forgery",
         "Cross-Site Request Forgery (CSRF)",
         "a state change",
-        "A state change relies on ambient credentials and checks no request token.",
+        "A signed-in user's state change relies on cookies and checks no request token.",
         "Assumes cookie authentication and no framework or proxy protection outside the case.",
     ),
     "CWE-362": Weakness(
@@ -161,7 +161,7 @@ CATALOG: dict[str, Weakness] = {
         "object-level-authorization",
         "Authorization Bypass Through User-Controlled Key",
         "a record lookup",
-        "A record is selected by a user-controlled key without restricting it to its owner.",
+        "A signed-in user selects a record by a key they control and the query ignores the owner.",
         "Assumes records belong to users and nothing outside the case filters them.",
     ),
     "CWE-643": _injection(
@@ -174,14 +174,14 @@ CATALOG: dict[str, Weakness] = {
         "missing-authorization",
         "Missing Authorization",
         "a privileged operation",
-        "A privileged operation runs without checking what the signed-in user may do.",
+        "A privileged operation runs for a signed-in user and nothing checks what they may do.",
         "Assumes no authorization layer in front of the handler.",
     ),
     "CWE-863": Weakness(
         "incorrect-authorization",
         "Incorrect Authorization",
         "a privileged operation",
-        "The permission check trusts a role the requester sends.",
+        "A signed-in user reaches a privileged operation through a role the requester sends.",
         "Covers this form of wrong check only.",
     ),
     "CWE-918": _injection(

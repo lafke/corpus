@@ -32,7 +32,7 @@ PINS = {
         "9a6168639f5e28b9cfc9c64e3de757bf48c520805eeb2b74684920ae6b4b7677",
     ),
     "regression": (
-        "cdcedeeb2ce1359323f6262e277e6ff3e626f029bb848572929349a25eca661e",
+        "1dccb684ad801fd37aa929af9b97fb37eb44cdfa3d26c23c1e12d3c17eeadcd7",
         "0d4aa3defea3da04fd60e97ff313008e6f4e11cc40c31d062ad1830492a658c7",
     ),
 }

@@ -361,3 +361,73 @@ def test_a_next_redirect_resolves_against_the_request_url():
 def test_html_is_sent_as_html(language, framework, marker):
     """A response without a type is sniffed; saying it is HTML removes that doubt."""
     assert marker in entry(language, framework, "CWE-79")
+
+
+# ------------------------------------------------------------------------- access control
+
+ACCESS = ("CWE-306", "CWE-862", "CWE-863", "CWE-639", "CWE-352")
+ACCESS_FRAMEWORKS = [
+    ("python", "flask"),
+    ("python", "django"),
+    ("javascript", "express"),
+    ("typescript", "express"),
+    ("php", "laravel"),
+    ("ruby", "rails"),
+]
+AUTHENTICATION = re.compile(
+    r'"user_id" not in session|is_authenticated|req\.session\.userId\)'
+    r"|Auth::check|unless session\[:user_id\]"
+)
+
+
+def _access_cwes(language, framework):
+    d = DIALECTS[language]
+    return [c for c in ACCESS if sink_for(d, d.frameworks[framework], c)]
+
+
+@pytest.mark.parametrize(("language", "framework"), ACCESS_FRAMEWORKS)
+@pytest.mark.parametrize("role", ["vulnerable", "safe"])
+def test_each_access_weakness_has_a_program_of_its_own(language, framework, role):
+    """Two weaknesses that render the same program cannot both keep their case after dedupe."""
+    cwes = _access_cwes(language, framework)
+    texts = {cwe: entry(language, framework, cwe, role=role) for cwe in cwes}
+    for a in cwes:
+        for b in cwes:
+            assert a >= b or texts[a] != texts[b], (a, b, role)
+
+
+@pytest.mark.parametrize(("language", "framework"), ACCESS_FRAMEWORKS)
+def test_only_missing_authentication_lacks_the_login_check(language, framework):
+    """CWE-862, 863, 639 and 352 assume a signed-in user; without one the case is CWE-306."""
+    assert not AUTHENTICATION.search(entry(language, framework, "CWE-306"))
+    for cwe in set(_access_cwes(language, framework)) - {"CWE-306"}:
+        for role in ("vulnerable", "safe"):
+            text = entry(language, framework, cwe, role=role)
+            assert AUTHENTICATION.search(text), (cwe, role)
+
+
+@pytest.mark.parametrize(("language", "framework"), ACCESS_FRAMEWORKS)
+def test_authorization_cases_differ_in_the_role_check(language, framework):
+    missing = entry(language, framework, "CWE-862")
+    claimed = entry(language, framework, "CWE-863")
+    server = entry(language, framework, "CWE-863", role="safe")
+    assert "role" not in missing.lower() and "admin" not in missing.lower()
+    assert re.search(r"role|admin", claimed, re.I)
+    assert claimed != server
+    assert not re.search(r"(query|GET|input|params)\W+\[?['\"]?role", server)
+
+
+@pytest.mark.parametrize(
+    ("language", "framework"), [("python", "flask"), ("javascript", "express")]
+)
+def test_the_token_check_fails_closed_when_no_token_was_issued(language, framework):
+    """``undefined !== undefined`` is false: the first form of the check let a request through."""
+    text = entry(language, framework, "CWE-352", role="safe")
+    assert re.search(r"not expected|!expected|!req\.session\.formToken", text)
+
+
+def test_sqlite_writes_are_committed():
+    """A DELETE through ``connect().execute`` is rolled back when the connection closes."""
+    for cwe in _access_cwes("python", "flask"):
+        text = entry("python", "flask", cwe)
+        assert "isolation_level=None" in text or "commit" in text, cwe

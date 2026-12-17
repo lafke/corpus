@@ -219,93 +219,200 @@ SINKS = {
 # ------------------------------------------------------------- authentication and authority
 
 
-def _guard(api: str, operation: str, guard: str, kind: str, broken: str = "") -> Sink:
-    """``operation`` with the check ``guard``; without it, or with the ``broken`` one."""
-    bad = broken + "\n" + operation if broken else operation
-    return Sink(
-        api,
-        bad,
-        guard + "\n" + operation,
-        kind,
-        taint=False,
-        responds=True,
-    )
+def _guarded(api: str, bad: str, good: str, kind: str) -> Sink:
+    """The label comes from the checks before the operation, not from the value it takes."""
+    return Sink(api, bad, good, kind, taint=False, responds=True)
 
 
-def _access(api: str, delete: str, owned: str, guards: dict[str, str], **more) -> dict[str, Sink]:
-    """The access-control weaknesses of one framework."""
+def _access(guards: dict[str, str], ops: dict[str, tuple[str, str]]) -> dict[str, Sink]:
+    """The access-control weaknesses of one framework.
+
+    Every weakness has an operation and a set of checks of its own, so no two render the same
+    program: a missing login is CWE-306 only when nothing identifies the user, and the others
+    assume a signed-in user. ``ops`` maps a name to the callee and the statement.
+    """
+    login, admin, role, claimed = (guards[k] for k in ("login", "admin", "role", "claimed"))
+
+    def op(name: str, owned: str = "") -> tuple[str, str]:
+        return ops[name][0], owned or ops[name][1]
+
+    delete_api, delete_item = op("delete-item")
+    user_api, delete_user = op("delete-user")
+    read_api, read_item = op("read-item")
+    _, read_owned = op("read-item", ops["read-owned"][1])
+    update_api, update_item = op("update-item")
+
+    def sequence(*parts: str) -> str:
+        return "\n".join(parts)
+
     sinks = {
-        "CWE-306": _guard(api, delete, guards["authenticated"], "authentication-check"),
-        "CWE-862": _guard(api, delete, guards["admin"], "role-check"),
-        "CWE-863": _guard(
-            api, delete, guards["admin"], "server-side-role", broken=guards["claimed"]
+        "CWE-306": _guarded(
+            delete_api,
+            delete_item,
+            sequence(login, delete_item),
+            "authentication-check",
         ),
-        "CWE-639": Sink(api, delete, owned, "ownership-filter", taint=False, responds=True),
+        "CWE-862": _guarded(
+            user_api,
+            sequence(login, delete_user),
+            sequence(login, admin, delete_user),
+            "role-check",
+        ),
+        "CWE-863": _guarded(
+            user_api,
+            sequence(login, claimed, delete_user),
+            sequence(login, role, delete_user),
+            "server-side-role",
+        ),
+        "CWE-639": _guarded(
+            read_api,
+            sequence(login, read_item),
+            sequence(login, read_owned),
+            "ownership-filter",
+        ),
     }
     if "token" in guards:
-        sinks["CWE-352"] = _guard(api, delete, guards["token"], "request-token")
+        sinks["CWE-352"] = _guarded(
+            update_api,
+            sequence(login, update_item),
+            sequence(login, guards["token"], update_item),
+            "request-token",
+        )
     return sinks
 
 
-_PY_SQL = 'sqlite3.connect("app.db").execute("DELETE FROM items WHERE id = ?", ({v},))'
+_SQLITE = 'sqlite3.connect("app.db", isolation_level=None)'
+_PY_OPS = {
+    "delete-item": ("execute", _SQLITE + '.execute("DELETE FROM items WHERE id = ?", ({v},))'),
+    "delete-user": ("execute", _SQLITE + '.execute("DELETE FROM users WHERE id = ?", ({v},))'),
+    "update-item": (
+        "execute",
+        _SQLITE + '.execute("UPDATE items SET archived = 1 WHERE id = ?", ({v},))',
+    ),
+}
+
+
+def _python_ops(owner: str, respond: str) -> dict[str, tuple[str, str]]:
+    """The Python operations; ``respond`` wraps a read in the response of the framework."""
+    read = _SQLITE + '.execute("SELECT * FROM items WHERE id = ?", ({v},))'
+    owned = (
+        _SQLITE + '.execute("SELECT * FROM items WHERE id = ? AND owner = ?", ({v}, ' + owner + "))"
+    )
+    return {
+        **_PY_OPS,
+        "read-item": ("execute", respond.replace("{q}", read)),
+        "read-owned": ("execute", respond.replace("{q}", owned)),
+    }
+
+
 _FLASK = _access(
-    "execute",
-    _PY_SQL,
-    'sqlite3.connect("app.db").execute("DELETE FROM items WHERE id = ? AND owner = ?", '
-    '({v}, session["user_id"]))',
     {
-        "authenticated": 'if "user_id" not in session:\n    return "denied", 401',
-        "admin": 'if session.get("role") != "admin":\n    return "denied", 403',
+        "login": 'if "user_id" not in session:\n    return "denied", 401',
+        "admin": 'if not session.get("is_admin"):\n    return "denied", 403',
+        "role": 'if session.get("role") != "admin":\n    return "denied", 403',
         "claimed": 'if request.args.get("role") != "admin":\n    return "denied", 403',
-        "token": 'if request.headers.get("X-Token") != session.get("form_token", ""):\n'
+        "token": 'expected = session.get("form_token")\n'
+        'if not expected or request.headers.get("X-Token") != expected:\n'
         '    return "denied", 403',
     },
+    _python_ops('session["user_id"]', "return str({q}.fetchall())"),
 )
 _DJANGO = _access(
-    "execute",
-    _PY_SQL,
-    'sqlite3.connect("app.db").execute("DELETE FROM items WHERE id = ? AND owner = ?", '
-    "({v}, request.user.id))",
     {
-        "authenticated": "if not request.user.is_authenticated:\n"
-        "    return HttpResponse(status=401)",
+        "login": "if not request.user.is_authenticated:\n    return HttpResponse(status=401)",
         "admin": "if not request.user.is_staff:\n    return HttpResponse(status=403)",
+        "role": 'if not request.user.groups.filter(name="admin").exists():\n'
+        "    return HttpResponse(status=403)",
         "claimed": 'if request.GET.get("role") != "admin":\n    return HttpResponse(status=403)',
     },
+    _python_ops("request.user.id", "return HttpResponse(str({q}.fetchall()))"),
 )
+_QUERY = 'await db.query("{sql}", [{v}{value}])'
 _EXPRESS = _access(
-    "query",
-    'await db.query("DELETE FROM items WHERE id = $1", [{v}]);',
-    'await db.query("DELETE FROM items WHERE id = $1 AND owner = $2", [{v}, req.session.userId]);',
     {
-        "authenticated": "if (!req.session.userId) {\n"
-        '    return res.status(401).send("denied");\n}',
-        "admin": 'if (req.session.role !== "admin") {\n'
+        "login": 'if (!req.session.userId) {\n    return res.status(401).send("denied");\n}',
+        "admin": 'if (!req.session.isAdmin) {\n    return res.status(403).send("denied");\n}',
+        "role": 'if (req.session.role !== "admin") {\n'
         '    return res.status(403).send("denied");\n}',
         "claimed": 'if (req.query.role !== "admin") {\n'
         '    return res.status(403).send("denied");\n}',
-        "token": 'if (req.get("x-token") !== req.session.formToken) {\n'
+        "token": "const expected = req.session.formToken;\n"
+        'if (!expected || req.get("x-token") !== expected) {\n'
         '    return res.status(403).send("denied");\n}',
+    },
+    {
+        "delete-item": (
+            "query",
+            _QUERY.replace("{sql}", "DELETE FROM items WHERE id = $1").replace("{value}", "") + ";",
+        ),
+        "delete-user": (
+            "query",
+            _QUERY.replace("{sql}", "DELETE FROM users WHERE id = $1").replace("{value}", "") + ";",
+        ),
+        "update-item": (
+            "query",
+            _QUERY.replace("{sql}", "UPDATE items SET archived = true WHERE id = $1").replace(
+                "{value}", ""
+            )
+            + ";",
+        ),
+        "read-item": (
+            "query",
+            "return res.json("
+            + _QUERY.replace("{sql}", "SELECT * FROM items WHERE id = $1").replace("{value}", "")
+            + ");",
+        ),
+        "read-owned": (
+            "query",
+            "return res.json("
+            + _QUERY.replace("{sql}", "SELECT * FROM items WHERE id = $1 AND owner = $2").replace(
+                "{value}", ", req.session.userId"
+            )
+            + ");",
+        ),
     },
 )
 _LARAVEL = _access(
-    "delete",
-    "\\DB::delete('DELETE FROM items WHERE id = ?', [{v}]);",
-    "\\DB::delete('DELETE FROM items WHERE id = ? AND owner = ?', [{v}, \\Auth::id()]);",
     {
-        "authenticated": "if (!\\Auth::check()) {\n    return 'denied';\n}",
+        "login": "if (!\\Auth::check()) {\n    return 'denied';\n}",
         "admin": "if (!\\Auth::user()->is_admin) {\n    return 'denied';\n}",
+        "role": "if (\\Auth::user()->role !== 'admin') {\n    return 'denied';\n}",
         "claimed": "if ($request->input('role') !== 'admin') {\n    return 'denied';\n}",
+    },
+    {
+        "delete-item": ("delete", "\\DB::delete('DELETE FROM items WHERE id = ?', [{v}]);"),
+        "delete-user": ("delete", "\\DB::delete('DELETE FROM users WHERE id = ?', [{v}]);"),
+        "update-item": (
+            "update",
+            "\\DB::update('UPDATE items SET archived = 1 WHERE id = ?', [{v}]);",
+        ),
+        "read-item": (
+            "select",
+            "return response()->json(\\DB::select('SELECT * FROM items WHERE id = ?', [{v}]));",
+        ),
+        "read-owned": (
+            "select",
+            "return response()->json(\\DB::select("
+            "'SELECT * FROM items WHERE id = ? AND owner = ?', [{v}, \\Auth::id()]));",
+        ),
     },
 )
 _RAILS = _access(
-    "delete",
-    "Item.where(id: {v}).delete_all",
-    "Item.where(id: {v}, owner: session[:user_id]).delete_all",
     {
-        "authenticated": "return head(:unauthorized) unless session[:user_id]",
-        "admin": 'return head(:forbidden) unless session[:role] == "admin"',
+        "login": "return head(:unauthorized) unless session[:user_id]",
+        "admin": "return head(:forbidden) unless session[:admin]",
+        "role": 'return head(:forbidden) unless session[:role] == "admin"',
         "claimed": 'return head(:forbidden) unless params[:role] == "admin"',
+    },
+    {
+        "delete-item": ("delete_all", "Item.where(id: {v}).delete_all"),
+        "delete-user": ("delete_all", "User.where(id: {v}).delete_all"),
+        "update-item": ("update_all", "Item.where(id: {v}).update_all(archived: true)"),
+        "read-item": ("where", "return render(json: Item.where(id: {v}).to_a)"),
+        "read-owned": (
+            "where",
+            "return render(json: Item.where(id: {v}, owner: session[:user_id]).to_a)",
+        ),
     },
 )
 _NODE_IMPORT = ('import { db } from "database";',)
