@@ -153,7 +153,7 @@ _SERVLET = Framework(
     reject="return;",
     done='response.getWriter().write("ok");',
     entry="doPost",
-    html=("response.getWriter().write({v});", "write"),
+    html=('response.setContentType("text/html");\nresponse.getWriter().write({v});', "write"),
     redirect=("response.sendRedirect({v});", "sendRedirect"),
     dependency="jakarta.servlet-api",
 )

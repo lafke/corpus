@@ -116,7 +116,11 @@ def frameworks(typed: bool) -> dict[str, Framework]:
             "form": _value('(await request.formData()).get("field")'),
             "header": _value('request.headers.get("x-term")'),
             "cookie": _value('request.headers.get("cookie")'),
-            "upload": _value("(await request.formData()).get('upload')?.toString()"),
+            "upload": _value(
+                '((await request.formData()).get("upload") as File | null)?.name'
+                if typed
+                else '(await request.formData()).get("upload")?.name'
+            ),
         },
         reject='return new Response("missing", { status: 400 });',
         done='return new Response("ok");',
@@ -125,7 +129,7 @@ def frameworks(typed: bool) -> dict[str, Framework]:
             'return new Response({v}, { headers: { "content-type": "text/html" } });',
             "Response",
         ),
-        redirect=("return Response.redirect({v});", "redirect"),
+        redirect=("return Response.redirect(new URL({v}, request.url));", "redirect"),
         dependency="next",
     )
     socket = "socket: WebSocket" if typed else "socket"

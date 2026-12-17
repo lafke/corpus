@@ -335,3 +335,29 @@ def test_the_claims_of_a_token_are_used(language, framework, use):
 def test_a_failed_signature_check_ends_the_go_member_that_verifies():
     text = sink_text("go", "net-http", "CWE-347", "safe")
     assert "err == nil" in text and text.index("err == nil") < text.index("log.Println")
+
+
+# ------------------------------------------------------------------------- framework behaviour
+
+
+def test_a_next_upload_reads_the_file_name_not_the_object_text():
+    """``File#toString()`` is ``[object File]``: the attacker would not control the value."""
+    for language in ("javascript", "typescript"):
+        text = entry(language, "nextjs", "CWE-89", channel="upload")
+        assert "toString()" not in text and ".name" in text
+
+
+def test_a_next_redirect_resolves_against_the_request_url():
+    """``Response.redirect`` throws for a relative URL, so the safe member must pass a full one."""
+    for role in ("vulnerable", "safe"):
+        text = entry("javascript", "nextjs", "CWE-601", role=role)
+        assert "Response.redirect(new URL(" in text and "request.url" in text
+
+
+@pytest.mark.parametrize(
+    ("language", "framework", "marker"),
+    [("java", "servlet", "setContentType"), ("go", "net-http", "Content-Type")],
+)
+def test_html_is_sent_as_html(language, framework, marker):
+    """A response without a type is sniffed; saying it is HTML removes that doubt."""
+    assert marker in entry(language, framework, "CWE-79")

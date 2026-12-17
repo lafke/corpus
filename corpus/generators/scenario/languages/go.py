@@ -126,7 +126,10 @@ def _net_http() -> Framework:
         channels,
         imports=_use("net/http"),
         reject="return",
-        html=("_, _ = io.WriteString(w, {v})", "WriteString"),
+        html=(
+            'w.Header().Set("Content-Type", "text/html")\n_, _ = io.WriteString(w, {v})',
+            "WriteString",
+        ),
         redirect=("http.Redirect(w, r, {v}, 302)", "Redirect"),
         package="routes",
         dependency="golang.org/x/net v0.0.0",
