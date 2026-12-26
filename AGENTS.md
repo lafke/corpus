@@ -146,10 +146,12 @@ Use Go and prefer its standard library for new development, build, test, evaluat
 audit and release tools. Keep complex logic in Go. Run gofmt, go vet and go test.
 Use POSIX sh for public installers and bootstrap steps before Go is available.
 Limit Bash to host-specific operations or features POSIX sh cannot provide.
-Keep shell launchers thin. Avoid Python and other languages for development tools.
+Keep shell launchers thin. Do not add Python scripts, or Python inside shell scripts and workflows.
+Avoid other languages for development tools.
 Reserve Rust for the engine, reasoning and Rust-specific verification. Product code,
 its tests and runtime-specific probes keep their native language. Document the
 reason and scope of any exception. Keep existing release and security checks intact.
 
-Keep bench_dedupe.py in Python because it measures the product's Deduper
-with CPython tracemalloc. Use Go 1.26 or newer for scripts/corpus.go.
+scripts/bench_dedupe.py is the only Python script. It stays because it measures
+the product's Deduper with CPython tracemalloc, which Go cannot do; it is not a
+precedent for another one. Use Go 1.26 or newer for scripts/corpus.go.
