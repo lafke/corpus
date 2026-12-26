@@ -14,7 +14,7 @@ def sample_cases():
 
 
 def test_the_committed_samples_are_what_the_generator_produces(tmp_path):
-    """If this fails after an intended generator change, run scripts/update-samples.sh."""
+    """If this fails after an intended generator change, run go run scripts/corpus.go samples."""
     generate(load_suite(str(SAMPLES / "suite.toml")), tmp_path / "c")
     fresh = "".join(
         p.read_text() for p in sorted((tmp_path / "c" / "shards").glob("shard-*.jsonl"))

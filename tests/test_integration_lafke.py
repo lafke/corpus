@@ -10,7 +10,6 @@ import hashlib
 import json
 import shutil
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -20,7 +19,7 @@ from corpus.pipelines.layout import Layout
 
 pytestmark = pytest.mark.integration
 
-SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "observe_lafke.py"
+SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "corpus.go"
 
 
 def engine_available() -> bool:
@@ -39,6 +38,13 @@ requires_tool = pytest.mark.skipif(
 
 
 @pytest.fixture(scope="module")
+def observer(tmp_path_factory):
+    binary = tmp_path_factory.mktemp("tools") / "observer"
+    subprocess.run(["go", "build", "-o", str(binary), str(SCRIPT)], check=True)  # noqa: S603, S607
+    return str(binary)
+
+
+@pytest.fixture(scope="module")
 def exported(tmp_path_factory):
     root = tmp_path_factory.mktemp("integration")
     assert main(["generate", "--out", str(root / "c"), "--limit", "6", "--seed", "0", "-q"]) == 0
@@ -51,12 +57,12 @@ def digest(path: Path) -> str:
 
 
 @requires_tool
-def test_the_real_tool_runs_on_exported_cases_and_observations_stay_apart(exported):
+def test_the_real_tool_runs_on_exported_cases_and_observations_stay_apart(exported, observer):
     observations = exported / "observations.jsonl"
     done = subprocess.run(  # noqa: S603
         [
-            sys.executable,
-            str(SCRIPT),
+            observer,
+            "observe",
             str(exported / "t"),
             "--out",
             str(observations),
@@ -79,15 +85,15 @@ def test_the_real_tool_runs_on_exported_cases_and_observations_stay_apart(export
 
 
 @requires_tool
-def test_running_the_tool_changes_neither_expectations_nor_cases(exported):
+def test_running_the_tool_changes_neither_expectations_nor_cases(exported, observer):
     tracked = [exported / "t" / "expectations.jsonl", exported / "t" / "index.jsonl"]
     before = [digest(p) for p in tracked]
     cases_before = {p: digest(p) for p in (exported / "t" / "cases").rglob("*") if p.is_file()}
     observations = exported / "again.jsonl"
     subprocess.run(  # noqa: S603
         [
-            sys.executable,
-            str(SCRIPT),
+            observer,
+            "observe",
             str(exported / "t"),
             "--out",
             str(observations),
@@ -105,11 +111,11 @@ def test_running_the_tool_changes_neither_expectations_nor_cases(exported):
 
 
 @requires_tool
-def test_observations_must_be_written_outside_the_export(exported):
+def test_observations_must_be_written_outside_the_export(exported, observer):
     done = subprocess.run(  # noqa: S603
         [
-            sys.executable,
-            str(SCRIPT),
+            observer,
+            "observe",
             str(exported / "t"),
             "--out",
             str(exported / "t" / "obs.jsonl"),

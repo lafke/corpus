@@ -56,7 +56,7 @@ redefine them here. This file applies them: see [Rules](#rules).
 - `tests/`: unit, integration and property-based tests.
 - `samples/`: a few generated cases and the suite that makes them, committed for documentation
   and regression. Nothing else generated is committed.
-- `scripts/`: `smoke.sh`, `update-samples.sh`, `bench_dedupe.py` and `observe_lafke.py`. `docs/`: design and data
+- `scripts/`: `corpus.go` and `bench_dedupe.py`. `docs/`: design and data
   documentation.
 - `data/`: generated corpora. Ignored by Git.
 
@@ -70,8 +70,8 @@ uv run ruff format --check
 uv run ruff check
 uv run pytest
 uv run python scripts/bench_dedupe.py   # when the duplicate index changed
-bash scripts/smoke.sh   # when generation, export or the CLI changed
-bash scripts/update-samples.sh   # when an intended generator change moves samples/cases.jsonl
+go run scripts/corpus.go smoke   # when generation, export or the CLI changed
+go run scripts/corpus.go samples   # when an intended generator change moves samples/cases.jsonl
 ```
 
 Tests marked `integration` use the real `lafke` CLI and engine and are skipped when they are not
@@ -139,3 +139,17 @@ installed. Say so in your report when you could not run them.
 3. Check `git status`: no generated data, no secrets, no unrelated change.
 4. If a check cannot run (no network, missing tool), say so in your final message.
 5. Update this file, `README.md` and `docs/` when the layout, a command or a rule changed.
+
+## Development scripts
+
+Use Go and prefer its standard library for new development, build, test, evaluation,
+audit and release tools. Keep complex logic in Go. Run gofmt, go vet and go test.
+Use POSIX sh for public installers and bootstrap steps before Go is available.
+Limit Bash to host-specific operations or features POSIX sh cannot provide.
+Keep shell launchers thin. Avoid Python and other languages for development tools.
+Reserve Rust for the engine, reasoning and Rust-specific verification. Product code,
+its tests and runtime-specific probes keep their native language. Document the
+reason and scope of any exception. Keep existing release and security checks intact.
+
+Keep bench_dedupe.py in Python because it measures the product's Deduper
+with CPython tracemalloc. Use Go 1.26 or newer for scripts/corpus.go.

@@ -13,7 +13,7 @@ uv sync --locked
 uv run ruff format --check
 uv run ruff check
 uv run pytest
-bash scripts/smoke.sh
+go run scripts/corpus.go smoke
 ```
 
 Run these before every commit. CI runs the same checks, so a failure here is a failure there.
@@ -56,3 +56,8 @@ tokens or private data into AI tools.
 ## Conduct
 
 By taking part you agree to follow the [Code of Conduct](https://github.com/lafke/.github/blob/main/CODE_OF_CONDUCT.md).
+
+Run helper commands from the repository root with Go 1.26 or later. For repeated
+runs build once with `go build -o /path/to/helper scripts/corpus.go`. The helper
+accepts `smoke`, `samples`, or `observe EXPORT --out FILE [--limit N]`. The
+observer writes JSONL outside the export and never reads expectations.

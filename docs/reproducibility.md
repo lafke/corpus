@@ -54,5 +54,5 @@ records. A test compares peak memory for 10 and 50 units.
 different shard sizes, resume after an interruption, damaged and missing shards, leftover
 temporary files, locks, overwrite and out-of-directory writes, and memory.
 `tests/test_export.py` covers export reproducibility, and `tests/test_samples.py` compares the
-committed samples with a fresh generation. `scripts/smoke.sh` and the CI workflow generate twice
+committed samples with a fresh generation. `go run scripts/corpus.go smoke` and the CI workflow generate twice
 (one and two workers) and compare the directories.

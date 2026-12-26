@@ -24,6 +24,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: stable
+          cache: false
+      - run: go vet scripts/*.go && go test scripts/*.go
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Install
         run: uv sync --locked
@@ -34,7 +39,7 @@ jobs:
       - name: Test
         run: uv run --no-sync pytest
       - name: Smoke test
-        run: bash scripts/smoke.sh
+        run: go run scripts/corpus.go smoke
       - name: Reproducibility of the default suite
         run: |
           uv run --no-sync corpus generate --out "$RUNNER_TEMP/a" --quiet

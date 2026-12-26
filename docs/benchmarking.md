@@ -90,7 +90,7 @@ the scoring. Its pinned corpus still matches the `default` suite byte for byte.
 
 ## What was run against a real tool
 
-`tests/test_integration_lafke.py` and `scripts/observe_lafke.py` hand cases from a tree export to
+`tests/test_integration_lafke.py` and `go run scripts/corpus.go observe` hand cases from a tree export to
 the public `lafke sast` command (offline, one case directory at a time), and write what it reports
 to a separate observations file. The tests are marked `integration` and are skipped when the
 `lafke` CLI or its analysis engine is not installed. They show that the hand-off works and that
