@@ -81,7 +81,7 @@ def test_a_valid_export_has_no_issues(tmp_path):
 
 def test_a_changed_file_is_reported(tmp_path):
     export_tree(tmp_path / "t")
-    target = next((tmp_path / "t" / "cases").rglob("*.*"))
+    target = next(p for p in (tmp_path / "t" / "cases").rglob("*.*") if p.is_file())
     target.write_text(target.read_text() + "\n# edited\n")
     assert any(i.code == "manifest" for i in export_issues(tmp_path / "t"))
 
