@@ -53,10 +53,11 @@ redefine them here. This file applies them: see [Rules](#rules).
     and the evaluation metadata (`metadata.py`), which is never part of a tree export.
   - `suites/`: suite definitions (TOML).
   - `cli.py`: the `corpus` command.
-- `tests/`: unit, integration and property-based tests.
+- `tests/`: unit, integration and property-based tests. `tests/benchmarks/` holds performance
+  measurements of the product, run by hand; pytest does not collect them.
 - `samples/`: a few generated cases and the suite that makes them, committed for documentation
   and regression. Nothing else generated is committed.
-- `scripts/`: `corpus.go` and `bench_dedupe.py`. `docs/`: design and data
+- `scripts/`: development tools, in Go (`corpus.go`). `docs/`: design and data
   documentation.
 - `data/`: generated corpora. Ignored by Git.
 
@@ -69,7 +70,7 @@ uv sync --locked
 uv run ruff format --check
 uv run ruff check
 uv run pytest
-uv run python scripts/bench_dedupe.py   # when the duplicate index changed
+uv run python -m tests.benchmarks.bench_dedupe   # when the duplicate index changed
 go run scripts/corpus.go smoke   # when generation, export or the CLI changed
 go run scripts/corpus.go samples   # when an intended generator change moves samples/cases.jsonl
 ```
@@ -152,6 +153,5 @@ Reserve Rust for the engine, reasoning and Rust-specific verification. Product c
 its tests and runtime-specific probes keep their native language. Document the
 reason and scope of any exception. Keep existing release and security checks intact.
 
-scripts/bench_dedupe.py is the only Python script. It stays because it measures
-the product's Deduper with CPython tracemalloc, which Go cannot do; it is not a
-precedent for another one. Use Go 1.26 or newer for scripts/corpus.go.
+`scripts/` holds no Python. Use Go 1.26 or newer for scripts/corpus.go. Product tests and
+measurements, such as `tests/benchmarks/`, are Python.

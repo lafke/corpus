@@ -1,6 +1,6 @@
 """Time and peak traced memory of the duplicate index. Run it on both sides of a change.
 
-    uv run python scripts/bench_dedupe.py
+    uv run python -m tests.benchmarks.bench_dedupe
 
 The cases are synthetic: only their two hashes and generation method are read.
 """

@@ -79,9 +79,9 @@ corpus/
   suites/         suite definitions (TOML)
   iac/            configuration fixtures, apart from the source cases
   cli.py          the corpus command
-tests/            unit, integration and property-based tests
+tests/            unit, integration and property-based tests; benchmarks/ run by hand
 samples/          a few generated cases, committed for documentation and regression
-scripts/          smoke test and helpers
+scripts/          smoke test and helpers, in Go
 docs/             design and data documentation
 ```
 

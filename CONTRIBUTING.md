@@ -18,6 +18,13 @@ go run scripts/corpus.go smoke
 
 Run these before every commit. CI runs the same checks, so a failure here is a failure there.
 
+When the duplicate index changed, also measure it on both sides of the change. CI does not run
+this: compare results from one machine and one Python version.
+
+```bash
+uv run python -m tests.benchmarks.bench_dedupe
+```
+
 ## Commits and pull requests
 
 - Keep changes small and focused: one logical change per commit, with its tests.
