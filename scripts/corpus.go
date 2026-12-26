@@ -169,6 +169,11 @@ func inspect(binary, path string, timeout int) (any, any, []map[string]any) {
 	return code, nil, findings
 }
 func outside(root, path string) bool {
+	// Temporary directory roots can contain aliases such as /var on macOS.
+	root, e := filepath.EvalSymlinks(root)
+	if e != nil {
+		return false
+	}
 	dest, e := filepath.Abs(path)
 	if e != nil {
 		return false

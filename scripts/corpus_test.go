@@ -21,3 +21,14 @@ func TestEvidence(t *testing.T) {
 		t.Fatal("output containment")
 	}
 }
+
+func TestOutputThroughAlias(t *testing.T) {
+	root, other := t.TempDir(), t.TempDir()
+	alias := filepath.Join(other, "alias")
+	if err := os.Symlink(root, alias); err != nil {
+		t.Skip(err)
+	}
+	if outside(alias, filepath.Join(root, "output")) || outside(root, filepath.Join(alias, "output")) || !outside(alias, filepath.Join(other, "output")) {
+		t.Fatal("incorrect containment through symlink")
+	}
+}
